@@ -41,7 +41,7 @@ def layout(title, subtitle, x, y, z):
     )
 
 
-def season_cloud(s: pd.DataFrame) -> go.Figure:
+def season_cloud(s: pd.DataFrame, label: str) -> go.Figure:
     hover = ("<b>%{customdata[0]}</b> %{x}<br>%{customdata[1]}<br>"
              "Car strength %{y:.2f}<br>Rating %{z:.3f}<br>Avg finish %{customdata[2]:.1f}<extra></extra>")
     fig = go.Figure(go.Scatter3d(
@@ -54,7 +54,7 @@ def season_cloud(s: pd.DataFrame) -> go.Figure:
                                   tickvals=[0, 0.25, 0.5, 0.75, 1],
                                   ticktext=["0", "0.25", "0.5 par", "0.75", "1"])),
     ))
-    fig.update_layout(layout("Every rated season, 1950 to 2026",
+    fig.update_layout(layout(f"Every rated season, 1950 to 2026 ({label})",
                              "Each dot is one driver season. Blue beat the car's expectation, orange fell short.",
                              "Season", "Car strength K", "Rating D"))
     fig.update_scenes(yaxis_range=[0, 1], zaxis_range=[0, 1])
@@ -77,7 +77,7 @@ def formula_surface() -> go.Figure:
         colorbar=dict(title=dict(text="Rating", font=dict(color=MUTED)), thickness=12),
         hovertemplate="Car strength %{x:.2f}<br>Performance s %{y:.2f}<br>Rating %{z:.3f}<extra></extra>",
     ))
-    fig.update_layout(layout("How the formula turns performance into a rating",
+    fig.update_layout(layout("How the original formula turns performance into a rating",
                              f"Rating for every car strength and performance score (G = {g}, E_top = {etop}). "
                              "Contour lines every 0.1; 0.5 means exactly as expected.",
                              "Car strength K", "Performance s", "Rating D"))
@@ -96,8 +96,8 @@ def career_paths(s: pd.DataFrame, c: pd.DataFrame) -> go.Figure:
             customdata=d.constructorId,
             hovertemplate=f"<b>{name}</b> %{{x}}<br>%{{customdata}}<br>Rating %{{z:.3f}}<extra></extra>",
         ))
-    fig.update_layout(layout("Season by season, top careers",
-                             "The 8 highest rated careers with at least 5 rated seasons.",
+    fig.update_layout(layout("Season by season, top careers (improved model)",
+                             "The 8 highest scoring careers with at least 5 rated seasons.",
                              "Season", "", "Rating D"))
     fig.update_scenes(yaxis=dict(tickvals=list(range(len(top))), ticktext=list(top.name)),
                       zaxis_range=[0, 1], camera=dict(eye=dict(x=0.35, y=-2.1, z=0.7)),
@@ -107,13 +107,15 @@ def career_paths(s: pd.DataFrame, c: pd.DataFrame) -> go.Figure:
 
 
 def main() -> None:
-    s = pd.read_csv(RES / "season_ratings.csv")
-    c = pd.read_csv(RES / "career_ratings.csv")
+    s = pd.read_csv(RES / "improved" / "season_ratings.csv")
+    c = pd.read_csv(RES / "improved" / "career_ratings.csv")
+    b = pd.read_csv(RES / "baseline" / "season_ratings.csv")
     OUT.mkdir(parents=True, exist_ok=True)
     figs = {
-        "season_cloud": season_cloud(s),
-        "formula_surface": formula_surface(),
+        "season_cloud": season_cloud(s, "improved model"),
         "career_paths": career_paths(s, c),
+        "season_cloud_baseline": season_cloud(b, "original method"),
+        "formula_surface": formula_surface(),
     }
     parts = []
     for name, fig in figs.items():
@@ -126,7 +128,7 @@ def main() -> None:
         "font-family:system-ui,sans-serif}h1{font-size:24px;margin:0 0 4px}p{color:#666;margin:0 0 16px}"
         "section{margin-bottom:32px}</style></head><body>"
         "<h1>Who is the best F1 driver? In 3D</h1>"
-        "<p>Drag to rotate, scroll to zoom, hover for details. Data: results/*.csv.</p>"
+        "<p>Drag to rotate, scroll to zoom, hover for details. Main charts use the improved model; the last two show the original method. Data: results/improved and results/baseline.</p>"
         + "".join(f"<section>{p}</section>" for p in parts) + "</body></html>",
         encoding="utf-8",
     )

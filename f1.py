@@ -8,6 +8,7 @@ Examples:
     python3 f1.py compare Hamilton Verstappen
     python3 f1.py team ferrari
     python3 f1.py graph Alonso
+    python3 f1.py --baseline top 10      (original four step method)
 """
 import argparse
 import subprocess
@@ -20,7 +21,8 @@ import pandas as pd
 
 ROOT = Path(__file__).resolve().parent
 RES = ROOT / "results"
-SEASONS = RES / "season_ratings.csv"
+sys.path.insert(0, str(ROOT / "src"))
+MODEL = "improved"
 
 pd.set_option("display.width", 200)
 pd.set_option("display.max_rows", 500)
@@ -32,6 +34,7 @@ def plain(text: str) -> str:
 
 
 def load() -> pd.DataFrame:
+    SEASONS = RES / MODEL / "season_ratings.csv"
     if not SEASONS.exists():
         print("No results yet, running the ratings first...")
         subprocess.run([sys.executable, str(ROOT / "scripts" / "run_ratings.py")], check=True)
@@ -58,6 +61,10 @@ def find_driver(s: pd.DataFrame, query: str) -> str:
 
 
 def careers(s: pd.DataFrame, min_seasons: int) -> pd.DataFrame:
+    if MODEL == "improved":
+        from f1rating.improved import career_ratings
+        c = career_ratings(s, min_seasons).rename(columns={"score": "rating"})
+        return c[["name", "rating", "average", "peak3", "range_low", "range_high", "seasons", "first", "last"]]
     c = s.groupby("name").agg(rating=("D", "mean"), seasons=("D", "size"),
                               first=("year", "min"), last=("year", "max"),
                               best=("D", "max")).reset_index()
@@ -79,18 +86,19 @@ def cmd_top(a, s):
         s = s[s.year <= a.until]
     c = careers(s, a.min_seasons)
     span = f"{a.since or s.year.min()} to {a.until or s.year.max()}"
-    print(f"Top {a.n} careers, {span} (at least {a.min_seasons} rated seasons)\n")
+    print(f"Top {a.n} careers, {span}, {MODEL} model (at least {a.min_seasons} rated seasons)\n")
     print(c.head(a.n).round(3).to_string())
 
 
 def cmd_driver(a, s):
     name = find_driver(s, a.name)
     d = s[s.name == name].sort_values("year")
-    c = careers(s, 1)
     rank = careers(s, 2)
     r = rank.index[rank.name == name]
-    where = f"rank {r[0]} of {len(rank)}" if len(r) else "not ranked (needs 2 rated seasons)"
-    print(f"{name}: career rating {c.loc[c.name == name, 'rating'].iloc[0]:.3f}, {where}\n")
+    if len(r):
+        print(f"{name}: career rating {rank.loc[r[0], 'rating']:.3f}, rank {r[0]} of {len(rank)} ({MODEL} model)\n")
+    else:
+        print(f"{name}: average season rating {d.D.mean():.3f}, not ranked (needs 2 rated seasons)\n")
     print(season_cols(d).drop(columns="driver").to_string(index=False))
 
 
@@ -151,6 +159,7 @@ def cmd_graph(a, s):
 def main() -> None:
     p = argparse.ArgumentParser(prog="python3 f1.py", description="Ask the F1 driver ratings questions.",
                                 epilog=__doc__.split("Examples:")[1], formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("--baseline", action="store_true", help="use the original four step method")
     sub = p.add_subparsers(dest="cmd", required=True)
 
     t = sub.add_parser("top", help="best careers")
@@ -182,6 +191,8 @@ def main() -> None:
     g.set_defaults(fn=cmd_graph)
 
     a = p.parse_args()
+    global MODEL
+    MODEL = "baseline" if a.baseline else "improved"
     a.fn(a, load())
 
 

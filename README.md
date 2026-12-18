@@ -6,9 +6,33 @@ Drivers are rated on where they finished **relative to what their car should hav
 
 ## Results
 
-Ratings run from 0 to 1. A rating of **0.5 means the driver finished exactly where their car was expected to**. Above 0.5 means they beat expectations; below means they fell short.
+Ratings run from 0 to 1. A rating of **0.5 means the driver did what cars of that strength usually do**. Above 0.5 means they beat expectations; below means they fell short.
 
-### Best careers, 1950 to 2026
+The project has two models:
+
+- **Improved model** (headline results): the original method plus fixes for its known biases. See [Improved model](#improved-model).
+- **Original method** (baseline): the four step method exactly as designed, kept for comparison. See [Method](#method).
+
+### Best careers, improved model, 1950 to 2026
+
+Ranked by the time and consistency score: drivers who beat their car for many seasons, every season, rank highest.
+
+| Rank | Driver | Score | Average season | 90% range | Rated seasons | Years |
+|---:|:---|---:|---:|:---|---:|:---|
+| 1 | Jackie Stewart | 0.639 | 0.693 | 0.66 to 0.73 | 6 | 1965 to 1973 |
+| 2 | Alain Prost | 0.637 | 0.654 | 0.63 to 0.68 | 13 | 1980 to 1993 |
+| 3 | Max Verstappen | 0.633 | 0.685 | 0.62 to 0.75 | 12 | 2015 to 2026 |
+| 4 | Ayrton Senna | 0.623 | 0.659 | 0.61 to 0.70 | 10 | 1984 to 1993 |
+| 5 | Fernando Alonso | 0.620 | 0.638 | 0.61 to 0.67 | 23 | 2001 to 2026 |
+| 6 | Jim Clark | 0.616 | 0.712 | 0.61 to 0.79 | 4 | 1961 to 1967 |
+| 7 | Juan Manuel Fangio | 0.611 | 0.738 | 0.66 to 0.82 | 3 | 1951 to 1957 |
+| 8 | Michael Schumacher | 0.607 | 0.644 | 0.59 to 0.69 | 18 | 1992 to 2012 |
+| 9 | Nelson Piquet | 0.602 | 0.622 | 0.58 to 0.66 | 12 | 1979 to 1991 |
+| 10 | Alberto Ascari | 0.591 | 0.738 | 0.65 to 0.83 | 2 | 1952 to 1953 |
+
+**Best peak** (average of a driver's best 3 seasons): Max Verstappen 0.864, Michael Schumacher 0.822, Sebastian Vettel 0.812, Fernando Alonso 0.782, Lewis Hamilton 0.774.
+
+### Best careers, original method
 
 | Rank | Driver | Rating | Rated seasons | Years |
 |---:|:---|---:|---:|:---|
@@ -17,27 +41,39 @@ Ratings run from 0 to 1. A rating of **0.5 means the driver finished exactly whe
 | 3 | Jaime Alguersuari | 0.737 | 2 | 2010 to 2011 |
 | 4 | Jean-Éric Vergne | 0.735 | 3 | 2012 to 2014 |
 | 5 | Tom Pryce | 0.730 | 2 | 1975 to 1976 |
-| 6 | Oliver Bearman | 0.722 | 2 | 2025 to 2026 |
-| 7 | Sébastien Buemi | 0.720 | 3 | 2009 to 2011 |
-| 8 | John Surtees | 0.716 | 2 | 1964 to 1971 |
-| 9 | Carlos Pace | 0.713 | 4 | 1973 to 1976 |
-| 10 | Jean Alesi | 0.713 | 11 | 1990 to 2001 |
 
-Full tables are in [`results/`](results):
+### Why the improved model
 
-- `season_ratings.csv`: every rated driver season, with every intermediate value (K, E, s, F, gamma, D)
-- `career_ratings.csv`: career averages, 1950 to present
-- `career_ratings_since_1996.csv`: career averages using only 1996 onward
+If 0.5 truly means "as expected", the average driver in every kind of car should rate about 0.5. Average season rating by the team's constructors' championship position:
+
+| Team position | Original method | Improved model |
+|---|---:|---:|
+| 1st | 0.358 | 0.592 |
+| 2nd | 0.561 | 0.560 |
+| 3rd | 0.608 | 0.537 |
+| 4th to 5th | 0.650 | 0.523 |
+| 6th to 8th | 0.678 | 0.500 |
+| 9th or lower | 0.637 | 0.477 |
+
+The original method sets the bar too high for top cars and too low for midfield ones, which is why short midfield careers dominate its top 10. In the improved model the spread is much smaller. Top team drivers still average a bit above 0.5, which is expected: their car strength no longer counts their own results, and top teams hire the best drivers.
+
+### Result files
+
+- `results/improved/` and `results/baseline/`: `season_ratings.csv` (every driver season with every intermediate value), `career_ratings.csv`, `career_ratings_since_1996.csv`
+- `results/calibration.csv`: the table above
 
 ### 3D graphs
 
 Interactive graphs live in [`results/graphs/`](results/graphs). Download and open `index.html` in a browser (GitHub shows HTML as code), then drag to rotate, scroll to zoom and hover for details.
 
-- `season_cloud.html`: every rated season by year, car strength and rating
-- `formula_surface.html`: the rating the formula gives for any car strength and performance score
-- `career_paths.html`: season by season ratings for the top careers
+- `season_cloud.html`: every rated season by year, car strength and rating (improved model)
+- `career_paths.html`: season by season ratings for the top careers (improved model)
+- `season_cloud_baseline.html`: the same cloud under the original method
+- `formula_surface.html`: the rating the original formula gives for any car strength and performance score
 
 ## Method
+
+This is the original four step method, which the baseline results use. The improved model changes it as described in [Improved model](#improved-model).
 
 Ratings are calculated once per driver per season in four steps.
 
@@ -92,15 +128,37 @@ This guarantees D = 0.5 when s = s_E, D = 1 for a perfect season, and D = F for 
 - **Shared drives** (two drivers in one car, mostly 1950s) are not scored, though the car still counts toward the field size.
 - **Floor.** The method fixes the floor at 0.15 for the weakest car and 0 for midfield and top cars. The linear form above is the assumption used between those points.
 
-### Known limitations
+### Known limitations of the original method
+
+The improved model addresses the first two.
 
 - Car strength comes from team results, which include the drivers' own results. A dominant driver can make their car look stronger than it was, raising the bar they are judged against.
 - DNFs are skipped entirely, so neither mechanical failures nor driver errors affect a rating.
-- Older seasons had fewer races and more retirements, so fewer drivers reach 6 classified finishes and early careers have fewer rated seasons.
+- Older seasons had fewer races and more retirements, so fewer drivers reach 6 classified finishes and early careers have fewer rated seasons. This applies to both models.
+- Which retirements count as driver errors is a judgment call. Collisions count, even though some are another driver's fault.
 
 ### Validation
 
 Using only 1996 to 2025 the pipeline reproduces the method's original findings closely: Max Verstappen first (0.749), Rubens Barrichello closest to 0.5 (0.503), Oscar Piastri lowest (0.456), and Verstappen's 2023 at 0.880. `tests/test_formulas.py` checks every equation against its worked examples.
+
+## Improved model
+
+Same structure as the original method, with these changes (code: `src/f1rating/improved.py`):
+
+1. **Calibrated expectation.** Instead of the hand set E_top and linear E formulas, the expected race score s_E for a car of strength K is fitted from the data (a monotone regression of race score on K, fitted separately for 1950 to 1969, 1970 to 1989, 1990 to 2009 and 2010 onward). The floor F and curve shape γ are then applied exactly as before, so D = 0.5 still means "as expected".
+2. **No self credit.** A driver's car strength is judged from their teammates' results only, measured as points per start, so a dominant driver no longer raises their own bar.
+3. **Per race car strength.** Car strength is measured for every race from the 7 races around it (3 rounds either side) instead of the whole season, so in season development counts.
+4. **Small sample correction.** Every season rating gets 3 extra races at 0.5, so a 6 race season can't hit an extreme as easily as a full one.
+5. **One points system.** Car strength uses 25, 18, 15, 12, 10, 8, 6, 4, 2, 1 for every era, so 1970s and 2020s points compare fairly.
+6. **Driver errors count.** Retirements from accidents, spins and collisions count as finishing last. Mechanical failures are still skipped.
+7. **Teammate head to head.** 30% of each season rating is the share of races the driver beat their teammate (with 2 extra comparisons at 0.5).
+
+Career rankings in the improved model:
+
+- **Score** (headline): time weighted average minus a consistency penalty. Time weighting adds 3 seasons at 0.5, so long proven careers keep their rating while 2 season careers are pulled toward average. The consistency penalty is half the amount a driver's season to season spread exceeds the all driver average spread; short careers are assumed to have average spread until they show otherwise. There is no flat bonus per year, so a long career at 0.5 stays at 0.5.
+- **Average**: plain mean of season ratings.
+- **Peak 3 / Peak 5**: mean of the best 3 or 5 seasons.
+- **90% range**: bootstrap range of the career average, resampling seasons. Wide ranges mean few seasons.
 
 ## Ask it questions
 
@@ -112,17 +170,18 @@ python3 f1.py season 2021                   # every rated driver that year, best
 python3 f1.py compare Hamilton Verstappen   # careers side by side
 python3 f1.py team ferrari                  # best driver seasons in a Ferrari
 python3 f1.py graph Alonso Hamilton         # 3D career graph, opens in your browser
+python3 f1.py --baseline top 10             # same questions, original method
 python3 f1.py --help                        # all options
 ```
 
-Names ignore case and accents, and part of a name works (`hulkenberg`, `leclerc`).
+Answers use the improved model unless you add `--baseline`. Names ignore case and accents, and part of a name works (`hulkenberg`, `leclerc`).
 
 ## Usage
 
 ```bash
-pip install pandas plotly pytest
+pip install -r requirements.txt
 python scripts/fetch_data.py     # refresh raw data
-python scripts/run_ratings.py    # write results/
+python scripts/run_ratings.py    # write results/ (both models, about 30 seconds)
 python scripts/make_graphs.py    # write results/graphs/
 python -m pytest tests           # check the formulas
 ```
