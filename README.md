@@ -29,6 +29,14 @@ Full tables are in [`results/`](results):
 - `career_ratings.csv`: career averages, 1950 to present
 - `career_ratings_since_1996.csv`: career averages using only 1996 onward
 
+### 3D graphs
+
+Interactive graphs live in [`results/graphs/`](results/graphs). Download and open `index.html` in a browser (GitHub shows HTML as code), then drag to rotate, scroll to zoom and hover for details.
+
+- `season_cloud.html`: every rated season by year, car strength and rating
+- `formula_surface.html`: the rating the formula gives for any car strength and performance score
+- `career_paths.html`: season by season ratings for the top careers
+
 ## Method
 
 Ratings are calculated once per driver per season in four steps.
@@ -97,9 +105,10 @@ Using only 1996 to 2025 the pipeline reproduces the method's original findings c
 ## Usage
 
 ```bash
-pip install pandas pytest
+pip install pandas plotly pytest
 python scripts/fetch_data.py     # refresh raw data
 python scripts/run_ratings.py    # write results/
+python scripts/make_graphs.py    # write results/graphs/
 python -m pytest tests           # check the formulas
 ```
 
