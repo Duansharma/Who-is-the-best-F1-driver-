@@ -2,38 +2,118 @@
 
 A data driven attempt to answer the oldest argument in Formula 1.
 
-## Data
+Drivers are rated on where they finished **relative to what their car should have achieved**, not on raw finishing position. A driver who finishes eighth in a weak car can rate higher than one who finishes fourth in the fastest car.
 
-All raw data lives in `data/raw/` and comes from [F1DB](https://github.com/f1db/f1db),
-an open database covering every World Championship race from 1950 to the present
-(licensed CC BY 4.0).
+## Results
 
-Current snapshot: 1950 through the 2026 Abu Dhabi Grand Prix (77 seasons, 1,172 races, 921 drivers).
+Ratings run from 0 to 1. A rating of **0.5 means the driver finished exactly where their car was expected to**. Above 0.5 means they beat expectations; below means they fell short.
 
-To refresh it:
+### Best careers, 1950 to 2026
 
-```bash
-python scripts/fetch_data.py
-```
+| Rank | Driver | Rating | Rated seasons | Years |
+|---:|:---|---:|---:|:---|
+| 1 | James Hunt | 0.764 | 6 | 1973 to 1978 |
+| 2 | Max Verstappen | 0.752 | 12 | 2015 to 2026 |
+| 3 | Jaime Alguersuari | 0.737 | 2 | 2010 to 2011 |
+| 4 | Jean-Éric Vergne | 0.735 | 3 | 2012 to 2014 |
+| 5 | Tom Pryce | 0.730 | 2 | 1975 to 1976 |
+| 6 | Oliver Bearman | 0.722 | 2 | 2025 to 2026 |
+| 7 | Sébastien Buemi | 0.720 | 3 | 2009 to 2011 |
+| 8 | John Surtees | 0.716 | 2 | 1964 to 1971 |
+| 9 | Carlos Pace | 0.713 | 4 | 1973 to 1976 |
+| 10 | Jean Alesi | 0.713 | 11 | 1990 to 2001 |
 
-### Key files
+Full tables are in [`results/`](results):
 
-| File | What it holds |
-|------|---------------|
-| `f1db-drivers.csv` | Every driver, with nationality and career totals |
-| `f1db-races.csv` | Every race: date, circuit, season, round |
-| `f1db-races-race-results.csv` | Finishing positions, points, laps, retirements, grid slot |
-| `f1db-races-qualifying-results.csv` | Qualifying positions and times |
-| `f1db-races-starting-grid-positions.csv` | Actual grid after penalties |
-| `f1db-races-sprint-race-results.csv` | Sprint results (2021 onward) |
-| `f1db-races-fastest-laps.csv` | Fastest lap per driver per race |
-| `f1db-races-pit-stops.csv` | Pit stop timing (recent era) |
-| `f1db-seasons-driver-standings.csv` | Final championship standings by season |
-| `f1db-seasons-entrants-drivers.csv` | Which driver drove for which team each season (teammate pairs) |
-| `f1db-constructors.csv`, `f1db-engines.csv`, `f1db-chassis.csv` | Car and team info |
-
-Records join on IDs such as `driverId`, `constructorId`, and `raceId`.
+- `season_ratings.csv`: every rated driver season, with every intermediate value (K, E, s, F, gamma, D)
+- `career_ratings.csv`: career averages, 1950 to present
+- `career_ratings_since_1996.csv`: career averages using only 1996 onward
 
 ## Method
 
-Coming soon.
+Ratings are calculated once per driver per season in four steps.
+
+### 1. Car strength
+
+For each team each season:
+
+```
+K_rank = 1 - (C - 1) / (N - 1)            C = constructors' position, N = number of teams
+K_pts  = (T - T_min) / (T_max - T_min)    T = constructors' points
+K      = 0.5 K_rank + 0.5 K_pts
+```
+
+The best car gets K = 1 and the worst gets K = 0. A driver who changed teams mid season is assigned the team they started the most races for.
+
+### 2. Driver performance
+
+Only races where the driver was a classified finisher count. A driver needs at least **6 classified finishes** in a season to be rated.
+
+```
+s_fin   = (finishers - position) / (finishers - 1)    compared with classified finishers
+s_start = (starters  - position) / (starters  - 1)    compared with every car that started
+s       = 0.85 mean(s_fin) + 0.15 mean(s_start)
+```
+
+### 3. Expected performance
+
+```
+E_top = max(2.1, 1.5 + 2 Σ_j T_j² / (T_1² + T_j²))   T_1 = leader's points, j = every other team
+E     = min(E_top + (G - 2)(1 - K), G - 2)            G = cars in the field
+s_E   = (G - E) / (G - 1)                             expected share of the field beaten
+F     = 0.15 max(0, 1 - 2K)                           floor: 0.15 for the worst car, 0 from midfield up
+γ     = ln((0.5 - F) / (1 - F)) / ln(s_E)             curve shape
+```
+
+E_top rises above 2.1 when the title fight is close, so a leading car with a strong rival is held to a slightly less strict standard.
+
+### 4. Final rating
+
+```
+D = F + (1 - F) s^γ
+```
+
+This guarantees D = 0.5 when s = s_E, D = 1 for a perfect season, and D = F for finishing last every race. A career rating is the average of a driver's season ratings, with at least **2 rated seasons** required.
+
+### Data handling decisions
+
+- **Constructor standings.** Official standings start in 1958 and, before about 2000, leave out teams that scored no points. Every team that started a race is included; zero point teams tie for last. For 1950 to 1957, and for McLaren in 2007 (excluded from the championship), team points are the sum of their drivers' points.
+- **Teams** are identified by constructor plus engine (for example Cooper Climax and Cooper Maserati are separate cars), matching how the official standings list them.
+- **G** is the median number of starters per race that season.
+- **Indianapolis 500** (part of the championship 1950 to 1960) is excluded, since regular F1 teams rarely entered.
+- **Shared drives** (two drivers in one car, mostly 1950s) are not scored, though the car still counts toward the field size.
+- **Floor.** The method fixes the floor at 0.15 for the weakest car and 0 for midfield and top cars. The linear form above is the assumption used between those points.
+
+### Known limitations
+
+- Car strength comes from team results, which include the drivers' own results. A dominant driver can make their car look stronger than it was, raising the bar they are judged against.
+- DNFs are skipped entirely, so neither mechanical failures nor driver errors affect a rating.
+- Older seasons had fewer races and more retirements, so fewer drivers reach 6 classified finishes and early careers have fewer rated seasons.
+
+### Validation
+
+Using only 1996 to 2025 the pipeline reproduces the method's original findings closely: Max Verstappen first (0.749), Rubens Barrichello closest to 0.5 (0.503), Oscar Piastri lowest (0.456), and Verstappen's 2023 at 0.880. `tests/test_formulas.py` checks every equation against its worked examples.
+
+## Usage
+
+```bash
+pip install pandas pytest
+python scripts/fetch_data.py     # refresh raw data
+python scripts/run_ratings.py    # write results/
+python -m pytest tests           # check the formulas
+```
+
+## Data
+
+All raw data lives in `data/raw/` and comes from [F1DB](https://github.com/f1db/f1db), an open database covering every World Championship race from 1950 to the present (licensed CC BY 4.0). Current snapshot: 1950 through the 2026 Abu Dhabi Grand Prix.
+
+| File | What it holds |
+|------|---------------|
+| `f1db-races-race-results.csv` | Finishing positions, points, laps, retirements, grid slot |
+| `f1db-seasons-constructor-standings.csv` | Final constructors' standings by season (1958 onward) |
+| `f1db-races.csv` | Every race: date, circuit, season, round |
+| `f1db-drivers.csv` | Every driver, with nationality and career totals |
+| `f1db-races-qualifying-results.csv` | Qualifying positions and times |
+| `f1db-seasons-entrants-drivers.csv` | Which driver drove for which team each season |
+
+Records join on IDs such as `driverId`, `constructorId`, and `raceId`.
