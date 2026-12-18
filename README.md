@@ -102,6 +102,21 @@ This guarantees D = 0.5 when s = s_E, D = 1 for a perfect season, and D = F for 
 
 Using only 1996 to 2025 the pipeline reproduces the method's original findings closely: Max Verstappen first (0.749), Rubens Barrichello closest to 0.5 (0.503), Oscar Piastri lowest (0.456), and Verstappen's 2023 at 0.880. `tests/test_formulas.py` checks every equation against its worked examples.
 
+## Ask it questions
+
+```bash
+python3 f1.py top 10                        # best careers
+python3 f1.py top 10 --since 2020           # best careers using only seasons from 2020
+python3 f1.py driver "Max Verstappen"       # every season: team, car strength, expected vs actual
+python3 f1.py season 2021                   # every rated driver that year, best to worst
+python3 f1.py compare Hamilton Verstappen   # careers side by side
+python3 f1.py team ferrari                  # best driver seasons in a Ferrari
+python3 f1.py graph Alonso Hamilton         # 3D career graph, opens in your browser
+python3 f1.py --help                        # all options
+```
+
+Names ignore case and accents, and part of a name works (`hulkenberg`, `leclerc`).
+
 ## Usage
 
 ```bash
