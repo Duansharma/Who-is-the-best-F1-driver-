@@ -1,8 +1,25 @@
 # Who is the best F1 driver?
 
+[![Tests](https://github.com/Duansharma/Who-is-the-best-F1-driver-/actions/workflows/tests.yml/badge.svg)](https://github.com/Duansharma/Who-is-the-best-F1-driver-/actions/workflows/tests.yml)
+![Python](https://img.shields.io/badge/python-3.12-blue)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+[![Data: F1DB](https://img.shields.io/badge/data-F1DB%20CC%20BY%204.0-lightgrey)](https://github.com/f1db/f1db)
+![Seasons](https://img.shields.io/badge/seasons-1950%20to%202026-red)
+
 A data driven attempt to answer the oldest argument in Formula 1.
 
 Drivers are rated on where they finished **relative to what their car should have achieved**, not on raw finishing position. A driver who finishes eighth in a weak car can rate higher than one who finishes fourth in the fastest car.
+
+![Top 10 careers](docs/images/top10.png)
+
+![Original formula vs improved model](docs/images/calibration.png)
+
+<details>
+<summary>The math in one image</summary>
+
+![The formulas](docs/images/formulas.png)
+
+</details>
 
 ## Results
 
@@ -183,6 +200,7 @@ pip install -r requirements.txt
 python scripts/fetch_data.py     # refresh raw data
 python scripts/run_ratings.py    # write results/ (both models, about 30 seconds)
 python scripts/make_graphs.py    # write results/graphs/
+python scripts/make_readme_charts.py  # rebuild the README images in docs/images/
 python -m pytest tests           # check the formulas
 ```
 
@@ -200,3 +218,7 @@ All raw data lives in `data/raw/` and comes from [F1DB](https://github.com/f1db/
 | `f1db-seasons-entrants-drivers.csv` | Which driver drove for which team each season |
 
 Records join on IDs such as `driverId`, `constructorId`, and `raceId`.
+
+## License
+
+Code: [MIT](LICENSE). Data: [F1DB](https://github.com/f1db/f1db), CC BY 4.0.
