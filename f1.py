@@ -8,6 +8,7 @@ Examples:
     python3 f1.py compare Hamilton Verstappen
     python3 f1.py team ferrari
     python3 f1.py graph Alonso
+    python3 f1.py predict                (2027 title odds)
     python3 f1.py --baseline top 10      (original four step method)
 """
 import argparse
@@ -156,6 +157,19 @@ def cmd_graph(a, s):
     webbrowser.open(out.as_uri())
 
 
+def cmd_predict(a, s):
+    f = RES / "prediction" / f"{a.year}_title_odds.csv"
+    if not f.exists():
+        sys.exit(f"No prediction for {a.year} yet. Run: python3 scripts/predict_champion.py --year {a.year}")
+    p = pd.read_csv(f, index_col="rank")
+    out = p[["name", "team", "title_chance", "top3_chance", "expected_points"]].head(a.n).copy()
+    for c in ("title_chance", "top3_chance"):
+        out[c] = (out[c] * 100).round(1).astype(str) + "%"
+    out["expected_points"] = out.expected_points.round(0).astype(int)
+    print(f"{a.year} drivers' title odds from 20,000 simulated seasons\n")
+    print(out.to_string())
+
+
 def main() -> None:
     p = argparse.ArgumentParser(prog="python3 f1.py", description="Ask the F1 driver ratings questions.",
                                 epilog=__doc__.split("Examples:")[1], formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -190,10 +204,15 @@ def main() -> None:
     g.add_argument("names", nargs="+")
     g.set_defaults(fn=cmd_graph)
 
+    pr = sub.add_parser("predict", help="next season's title odds")
+    pr.add_argument("year", type=int, nargs="?", default=2027)
+    pr.add_argument("n", type=int, nargs="?", default=10)
+    pr.set_defaults(fn=cmd_predict)
+
     a = p.parse_args()
     global MODEL
     MODEL = "baseline" if a.baseline else "improved"
-    a.fn(a, load())
+    a.fn(a, None if a.fn is cmd_predict else load())
 
 
 if __name__ == "__main__":

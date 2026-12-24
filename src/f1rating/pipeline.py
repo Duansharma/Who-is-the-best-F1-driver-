@@ -49,6 +49,8 @@ def team_table(r: pd.DataFrame) -> pd.DataFrame:
     excluded = (t.points.fillna(0) <= 0) & (t.points_sum > 0) & ~no_table
     t.loc[no_table | excluded, "points"] = t.points_sum
     t["points"] = t.points.fillna(0.0)
+    # A team listed twice in one season (Force India 2018, restructured midyear) counts once.
+    t = t.sort_values("points", ascending=False).drop_duplicates(["year", *TEAM])
     reranked = set(t.loc[no_table | excluded, "year"])
 
     rows = []

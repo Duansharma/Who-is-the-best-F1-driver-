@@ -1,0 +1,23 @@
+rank,name,team,title_chance,top3_chance,expected_points,expected_position,predicted_pts_per_race,driverId,constructorId
+1,Kimi Antonelli,Mercedes,0.2868,0.6887,315.1814,2.939,12.0799,kimi-antonelli,mercedes
+2,Max Verstappen,Red Bull,0.2572,0.6192,302.0803,3.2316,11.5569,max-verstappen,red-bull
+3,George Russell,Mercedes,0.2009,0.5938,298.479,3.432,11.4785,george-russell,mercedes
+4,Lando Norris,McLaren,0.0982,0.3422,252.6453,4.7551,9.7718,lando-norris,mclaren
+5,Charles Leclerc,Ferrari,0.0622,0.2592,236.0731,5.3593,9.1885,charles-leclerc,ferrari
+6,Lewis Hamilton,Ferrari,0.0502,0.2169,225.9708,5.7543,8.8101,lewis-hamilton,ferrari
+7,Oscar Piastri,McLaren,0.0296,0.1541,210.1653,6.3986,8.2356,oscar-piastri,mclaren
+8,Isack Hadjar,Red Bull,0.0129,0.1038,193.2486,7.0988,7.622,isack-hadjar,red-bull
+9,Liam Lawson,Racing Bulls,0.0005,0.0054,86.5539,12.6066,3.5561,liam-lawson,racing-bulls
+10,Pierre Gasly,Alpine,0.0004,0.0044,77.9118,13.2495,3.1793,pierre-gasly,alpine
+11,Nico Hülkenberg,Audi,0.0004,0.0028,67.3885,14.0324,2.7007,nico-hulkenberg,audi
+12,Oliver Bearman,Haas,0.0002,0.0018,61.2749,14.5173,2.4386,oliver-bearman,haas
+13,Franco Colapinto,Alpine,0.0001,0.0018,60.895,14.6291,2.3987,franco-colapinto,alpine
+14,Arvid Lindblad,Racing Bulls,0.0001,0.0014,54.1007,15.2162,2.0887,arvid-lindblad,racing-bulls
+15,Alexander Albon,Williams,0.0001,0.0008,48.2095,15.6949,1.7505,alexander-albon,williams
+16,Lance Stroll,Aston Martin,0.0,0.0002,34.2599,17.0432,0.9291,lance-stroll,aston-martin
+17,Carlos Sainz Jr.,Williams,0.0,0.0006,49.0176,15.6196,1.8006,carlos-sainz-jr,williams
+18,Fernando Alonso,Aston Martin,0.0,0.0016,61.4171,14.5042,2.452,fernando-alonso,aston-martin
+19,Rafael Câmara,Haas,0.0,0.0002,35.4297,16.9161,1.0101,rafael-camara,haas
+20,Gabriel Bortoleto,Audi,0.0,0.0006,48.2701,15.6938,1.7836,gabriel-bortoleto,audi
+21,Sergio Pérez,Cadillac,0.0,0.0002,33.1011,17.115,0.8039,sergio-perez,cadillac
+22,Valtteri Bottas,Cadillac,0.0,0.0002,32.3374,17.1935,0.7697,valtteri-bottas,cadillac

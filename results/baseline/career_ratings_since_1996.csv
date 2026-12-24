@@ -1,5 +1,5 @@
 rank,driverId,name,rating,seasons,first,last,best_season,worst_season
-1,max-verstappen,Max Verstappen,0.7525,12,2015,2026,0.8795,0.4829
+1,max-verstappen,Max Verstappen,0.7531,12,2015,2026,0.8795,0.4829
 2,jaime-alguersuari,Jaime Alguersuari,0.7373,2,2010,2011,0.7552,0.7195
 3,jean-eric-vergne,Jean-Éric Vergne,0.7353,3,2012,2014,0.7746,0.7098
 4,oliver-bearman,Oliver Bearman,0.7217,2,2025,2026,0.7582,0.6852
@@ -9,38 +9,38 @@ rank,driverId,name,rating,seasons,first,last,best_season,worst_season
 8,kamui-kobayashi,Kamui Kobayashi,0.7098,4,2010,2014,0.8114,0.5644
 9,cristiano-da-matta,Cristiano da Matta,0.7006,2,2003,2004,0.7145,0.6867
 10,paul-di-resta,Paul di Resta,0.7001,3,2011,2013,0.7253,0.6632
-11,fernando-alonso,Fernando Alonso,0.6973,23,2001,2026,0.8339,0.3815
-12,nico-hulkenberg,Nico Hülkenberg,0.6968,13,2010,2026,0.7752,0.6116
+11,fernando-alonso,Fernando Alonso,0.6984,23,2001,2026,0.8339,0.3815
+12,nico-hulkenberg,Nico Hülkenberg,0.6976,13,2010,2026,0.7752,0.6116
 13,pastor-maldonado,Pastor Maldonado,0.6961,5,2011,2015,0.7522,0.6558
 14,charles-leclerc,Charles Leclerc,0.6958,9,2018,2026,0.7743,0.5733
 15,olivier-panis,Olivier Panis,0.6893,8,1996,2004,0.7597,0.5844
 16,christian-klien,Christian Klien,0.6854,3,2004,2006,0.7615,0.623
 17,pierre-gasly,Pierre Gasly,0.6846,9,2018,2026,0.7818,0.4236
-18,daniel-ricciardo,Daniel Ricciardo,0.6827,14,2011,2024,0.803,0.4892
-19,romain-grosjean,Romain Grosjean,0.6715,9,2012,2020,0.7328,0.5657
+18,daniel-ricciardo,Daniel Ricciardo,0.6832,14,2011,2024,0.803,0.4892
+19,romain-grosjean,Romain Grosjean,0.6737,9,2012,2020,0.7328,0.5657
 20,johnny-herbert,Johnny Herbert,0.6712,5,1996,2000,0.8194,0.5285
-21,sebastian-vettel,Sebastian Vettel,0.668,15,2008,2022,0.7988,0.4292
+21,sebastian-vettel,Sebastian Vettel,0.6684,15,2008,2022,0.7988,0.4292
 22,liam-lawson,Liam Lawson,0.6679,3,2024,2026,0.7115,0.6255
-23,esteban-ocon,Esteban Ocon,0.6676,11,2016,2026,0.7933,0.498
-24,felipe-nasr,Felipe Nasr,0.667,2,2015,2016,0.7133,0.6207
-25,carlos-sainz-jr,Carlos Sainz Jr.,0.6647,12,2015,2026,0.7869,0.5268
-26,kimi-raikkonen,Kimi Räikkönen,0.6644,19,2001,2021,0.7856,0.1968
-27,ralf-schumacher,Ralf Schumacher,0.6643,11,1997,2007,0.8015,0.3969
-28,daniil-kvyat,Daniil Kvyat,0.6613,6,2014,2020,0.6793,0.6324
+23,felipe-nasr,Felipe Nasr,0.667,2,2015,2016,0.7133,0.6207
+24,carlos-sainz-jr,Carlos Sainz Jr.,0.6657,12,2015,2026,0.7869,0.5268
+25,kimi-raikkonen,Kimi Räikkönen,0.6647,19,2001,2021,0.7856,0.1968
+26,ralf-schumacher,Ralf Schumacher,0.6643,11,1997,2007,0.8015,0.3969
+27,daniil-kvyat,Daniil Kvyat,0.6613,6,2014,2020,0.6793,0.6324
+28,esteban-ocon,Esteban Ocon,0.6565,10,2016,2026,0.7195,0.498
 29,alexander-albon,Alexander Albon,0.6546,7,2019,2026,0.7488,0.4162
 30,jenson-button,Jenson Button,0.6542,17,2000,2016,0.8401,0.4055
 31,pedro-diniz,Pedro Diniz,0.6532,3,1996,2000,0.724,0.5479
 32,antonio-giovinazzi,Antonio Giovinazzi,0.6527,3,2019,2021,0.6813,0.6282
 33,franco-colapinto,Franco Colapinto,0.6526,3,2024,2026,0.7574,0.5448
 34,nick-heidfeld,Nick Heidfeld,0.6523,11,2000,2011,0.7312,0.4944
-35,kevin-magnussen,Kevin Magnussen,0.6499,9,2014,2024,0.7064,0.5769
-36,juan-pablo-montoya,Juan Pablo Montoya,0.6491,5,2001,2005,0.801,0.4358
-37,jarno-trulli,Jarno Trulli,0.6486,15,1997,2011,0.7728,0.5424
-38,mika-hakkinen,Mika Häkkinen,0.6409,6,1996,2001,0.7006,0.56
-39,kazuki-nakajima,Kazuki Nakajima,0.6399,2,2008,2009,0.6715,0.6082
-40,lance-stroll,Lance Stroll,0.6396,10,2017,2026,0.7377,0.5702
-41,nelson-piquet-jr,Nelson Piquet Jr.,0.637,2,2008,2009,0.6628,0.6111
-42,stoffel-vandoorne,Stoffel Vandoorne,0.6362,2,2017,2018,0.673,0.5994
+35,kevin-magnussen,Kevin Magnussen,0.652,9,2014,2024,0.7064,0.5769
+36,stoffel-vandoorne,Stoffel Vandoorne,0.6515,2,2017,2018,0.673,0.63
+37,juan-pablo-montoya,Juan Pablo Montoya,0.6491,5,2001,2005,0.801,0.4358
+38,jarno-trulli,Jarno Trulli,0.6486,15,1997,2011,0.7728,0.5424
+39,mika-hakkinen,Mika Häkkinen,0.6409,6,1996,2001,0.7006,0.56
+40,kazuki-nakajima,Kazuki Nakajima,0.6399,2,2008,2009,0.6715,0.6082
+41,lance-stroll,Lance Stroll,0.6396,10,2017,2026,0.7377,0.5702
+42,nelson-piquet-jr,Nelson Piquet Jr.,0.637,2,2008,2009,0.6628,0.6111
 43,nico-rosberg,Nico Rosberg,0.6353,11,2006,2016,0.8029,0.3163
 44,adrian-sutil,Adrian Sutil,0.6334,7,2007,2014,0.7455,0.4939
 45,robert-kubica,Robert Kubica,0.6329,5,2007,2019,0.7931,0.4503
@@ -61,7 +61,7 @@ rank,driverId,name,rating,seasons,first,last,best_season,worst_season
 60,lando-norris,Lando Norris,0.614,8,2019,2026,0.7893,0.3523
 61,alexander-wurz,Alexander Wurz,0.613,4,1998,2007,0.6558,0.5206
 62,guanyu-zhou,Guanyu Zhou,0.6111,3,2022,2024,0.6602,0.5758
-63,marcus-ericsson,Marcus Ericsson,0.6099,5,2014,2018,0.6934,0.4992
+63,marcus-ericsson,Marcus Ericsson,0.6099,5,2014,2018,0.6936,0.4992
 64,jacques-villeneuve,Jacques Villeneuve,0.6072,9,1996,2006,0.736,0.1045
 65,shinji-nakano,Shinji Nakano,0.6024,2,1997,1998,0.6136,0.5911
 66,giancarlo-fisichella,Giancarlo Fisichella,0.6017,13,1997,2009,0.7339,0.1883
@@ -72,9 +72,9 @@ rank,driverId,name,rating,seasons,first,last,best_season,worst_season
 71,heikki-kovalainen,Heikki Kovalainen,0.5856,6,2007,2012,0.6631,0.3786
 72,mika-salo,Mika Salo,0.5831,5,1996,2002,0.798,0.028
 73,charles-pic,Charles Pic,0.5816,2,2012,2013,0.5851,0.578
-74,sergio-perez,Sergio Pérez,0.5814,16,2011,2026,0.7692,0.1768
-75,tiago-monteiro,Tiago Monteiro,0.5792,2,2005,2006,0.5989,0.5596
-76,ukyo-katayama,Ukyo Katayama,0.5705,2,1996,1997,0.5944,0.5467
+74,tiago-monteiro,Tiago Monteiro,0.5792,2,2005,2006,0.5989,0.5596
+75,ukyo-katayama,Ukyo Katayama,0.5705,2,1996,1997,0.5944,0.5467
+76,sergio-perez,Sergio Pérez,0.5699,15,2011,2026,0.7519,0.1768
 77,jules-bianchi,Jules Bianchi,0.5677,2,2013,2014,0.572,0.5634
 78,felipe-massa,Felipe Massa,0.5646,15,2002,2017,0.7556,0.2881
 79,mark-webber,Mark Webber,0.5636,12,2002,2013,0.8071,0.2517
@@ -86,7 +86,7 @@ rank,driverId,name,rating,seasons,first,last,best_season,worst_season
 85,christijan-albers,Christijan Albers,0.5446,2,2005,2006,0.5939,0.4953
 86,eddie-irvine,Eddie Irvine,0.5344,7,1996,2002,0.8011,0.2345
 87,logan-sargeant,Logan Sargeant,0.5313,2,2023,2024,0.5499,0.5127
-88,valtteri-bottas,Valtteri Bottas,0.5148,13,2013,2026,0.7046,0.2001
+88,valtteri-bottas,Valtteri Bottas,0.5146,13,2013,2026,0.7046,0.2001
 89,rubens-barrichello,Rubens Barrichello,0.5062,15,1996,2011,0.7708,0.0924
 90,oscar-piastri,Oscar Piastri,0.5037,4,2023,2026,0.6459,0.3381
 91,max-chilton,Max Chilton,0.4893,2,2013,2014,0.5018,0.4767

@@ -21,6 +21,41 @@ Drivers are rated on where they finished **relative to what their car should hav
 
 </details>
 
+## Who wins in 2027?
+
+![2027 title odds](docs/images/prediction_2027.png)
+
+| Driver | Team | Title chance | Top 3 chance | Expected points |
+|:---|:---|---:|---:|---:|
+| Kimi Antonelli | Mercedes | 28.7% | 68.9% | 315 |
+| Max Verstappen | Red Bull | 25.7% | 61.9% | 302 |
+| George Russell | Mercedes | 20.1% | 59.4% | 298 |
+| Lando Norris | McLaren | 9.8% | 34.2% | 253 |
+| Charles Leclerc | Ferrari | 6.2% | 25.9% | 236 |
+| Lewis Hamilton | Ferrari | 5.0% | 21.7% | 226 |
+| Oscar Piastri | McLaren | 3.0% | 15.4% | 210 |
+| Isack Hadjar | Red Bull | 1.3% | 10.4% | 193 |
+
+No driver outside the top four teams wins in more than 0.1% of simulations. Full table: `results/prediction/2027_title_odds.csv`.
+
+**How it works** (code: `src/f1rating/predict.py`):
+
+1. **Predict each driver's pace.** A regression trained on every season to season change since 1958 (about 1,600 driver seasons) predicts points per race next year from what is known now: the strength of the driver's 2027 team in 2026 (whole season and the last third, to catch late development such as Red Bull's), the driver's improved model rating, rookie status, and whether the rules reset. It explains about half the variation in next season results.
+2. **Simulate the season.** Each of 20,000 runs draws a surprise for every team (a car better or worse than expected) and every driver, then races all 24 Grands Prix and 10 Sprints with race to race noise and retirements, scored with the real points systems. A driver's title chance is the share of runs they win.
+3. **Size the surprises from history.** How wrong the regression was in past seasons sets how big the surprises are, scaled to the size that predicted past seasons best.
+
+**Does it work?** Each season from 1985 to 2026 was predicted using only data from before it:
+
+| Backtest, 42 seasons | Result |
+|---|---|
+| Model's favourite won the title | 23 times (55%) |
+| Champion was in the model's top 3 | 36 times (86%) |
+| Average title chance given to the real champion | 33%, against 4% by blind guessing |
+
+Most misses are close calls, with the champion as the model's second or third pick. The bad misses come at rule resets (1995, 2009, 2014, 2026), when last year's car order says little; Jenson Button in 2009 was ranked 19th. 2027 keeps the 2026 rules, which suits the model. Full results: `results/prediction/backtest.csv`.
+
+**What it cannot know:** winter development, so a team that finds a big step over the off season will beat these odds; 2027 testing; mid season driver swaps. Rerun it after preseason testing for a sharper view.
+
 ## Results
 
 Ratings run from 0 to 1. A rating of **0.5 means the driver did what cars of that strength usually do**. Above 0.5 means they beat expectations; below means they fell short.
@@ -78,6 +113,7 @@ The original method sets the bar too high for top cars and too low for midfield 
 
 - `results/improved/` and `results/baseline/`: `season_ratings.csv` (every driver season with every intermediate value), `career_ratings.csv`, `career_ratings_since_1996.csv`
 - `results/calibration.csv`: the table above
+- `results/prediction/`: 2027 title odds, the season by season backtest and its score
 
 ### 3D graphs
 
@@ -187,6 +223,7 @@ python3 f1.py season 2021                   # every rated driver that year, best
 python3 f1.py compare Hamilton Verstappen   # careers side by side
 python3 f1.py team ferrari                  # best driver seasons in a Ferrari
 python3 f1.py graph Alonso Hamilton         # 3D career graph, opens in your browser
+python3 f1.py predict                       # 2027 title odds
 python3 f1.py --baseline top 10             # same questions, original method
 python3 f1.py --help                        # all options
 ```
@@ -201,6 +238,7 @@ python scripts/fetch_data.py     # refresh raw data
 python scripts/run_ratings.py    # write results/ (both models, about 30 seconds)
 python scripts/make_graphs.py    # write results/graphs/
 python scripts/make_readme_charts.py  # rebuild the README images in docs/images/
+python scripts/predict_champion.py    # 2027 title odds and the backtest (about a minute)
 python -m pytest tests           # check the formulas
 ```
 
