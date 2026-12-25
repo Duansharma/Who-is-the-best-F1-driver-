@@ -1,8 +1,8 @@
 {
-  "seasons": 42,
-  "favourite_won": 23,
-  "champion_in_top3": 36,
-  "avg_chance_given_to_champion": 0.333,
-  "avg_chance_by_blind_guess": 0.043,
-  "bits_better_than_guessing": 2.252
+  "seasons": 27,
+  "favourite_won": 17,
+  "champion_in_top3": 23,
+  "avg_chance_given_to_champion": 0.395,
+  "avg_chance_by_blind_guess": 0.046,
+  "bits_better_than_guessing": 2.341
 }

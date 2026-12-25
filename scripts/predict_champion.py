@@ -60,8 +60,8 @@ def main() -> None:
     tables = P.season_tables(seasons)
 
     if not a.no_backtest:
-        print("Backtesting 1985 to last season (about a minute)...")
-        bt = P.backtest(1985, a.year - 1, tables)
+        print("Backtesting 2000 to last season (about a minute)...")
+        bt = P.backtest(2000, a.year - 1, tables)
         bt.round(4).to_csv(OUT / "backtest.csv", index=False)
         s = P.score(bt)
         (OUT / "backtest_score.json").write_text(json.dumps({k: round(v, 3) for k, v in s.items()}, indent=2))
