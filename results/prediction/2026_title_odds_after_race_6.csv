@@ -1,0 +1,23 @@
+rank,name,team,title_chance,top3_chance,points_so_far,expected_points,expected_position,predicted_pts_per_race,driverId,constructorId
+1,Kimi Antonelli,Mercedes,0.9886,0.9998,143.0,396.6514,1.0129,15.413,kimi-antonelli,mercedes
+2,George Russell,Mercedes,0.0041,0.661,67.0,240.5323,3.2678,10.6304,george-russell,mercedes
+3,Lewis Hamilton,Ferrari,0.0022,0.3543,79.0,206.8101,4.484,7.9511,lewis-hamilton,ferrari
+4,Max Verstappen,Red Bull,0.0021,0.3054,37.0,198.9914,4.7799,9.9166,max-verstappen,red-bull
+5,Charles Leclerc,Ferrari,0.0012,0.2731,58.0,197.2509,4.9122,8.5791,charles-leclerc,ferrari
+6,Oscar Piastri,McLaren,0.0009,0.166,45.0,180.6817,5.6271,8.3951,oscar-piastri,mclaren
+7,Lando Norris,McLaren,0.0008,0.1955,38.0,184.8406,5.4354,9.0075,lando-norris,mclaren
+8,Isack Hadjar,Red Bull,0.0001,0.0434,29.0,145.3963,7.2952,7.2509,isack-hadjar,red-bull
+9,Fernando Alonso,Aston Martin,0.0,0.0,1.0,39.4088,15.4506,2.4169,fernando-alonso,aston-martin
+10,Arvid Lindblad,Racing Bulls,0.0,0.0,12.0,43.9109,14.8745,1.9822,arvid-lindblad,racing-bulls
+11,Alexander Albon,Williams,0.0,0.0001,5.0,51.7564,13.9443,3.0017,alexander-albon,williams
+12,Esteban Ocon,Haas,0.0,0.0,3.0,32.7806,16.4152,1.7939,esteban-ocon,haas
+13,Carlos Sainz Jr.,Williams,0.0,0.0001,6.0,40.1799,15.3694,2.1249,carlos-sainz-jr,williams
+14,Gabriel Bortoleto,Audi,0.0,0.0,2.0,26.1321,17.3214,1.3181,gabriel-bortoleto,audi
+15,Lance Stroll,Aston Martin,0.0,0.0,0.0,18.4506,18.6434,0.82,lance-stroll,aston-martin
+16,Franco Colapinto,Alpine,0.0,0.0,15.0,43.5638,14.8808,1.711,franco-colapinto,alpine
+17,Nico Hülkenberg,Audi,0.0,0.0001,0.0,34.9968,16.1012,2.1742,nico-hulkenberg,audi
+18,Liam Lawson,Racing Bulls,0.0,0.0002,24.0,66.4887,12.191,2.7222,liam-lawson,racing-bulls
+19,Oliver Bearman,Haas,0.0,0.0002,17.0,64.5539,12.4276,3.0763,oliver-bearman,haas
+20,Pierre Gasly,Alpine,0.0,0.0006,25.0,68.2516,12.0182,2.8116,pierre-gasly,alpine
+21,Sergio Pérez,Cadillac,0.0,0.0,0.0,13.3473,19.4617,0.2232,sergio-perez,cadillac
+22,Valtteri Bottas,Cadillac,0.0,0.0,0.0,28.0345,17.086,1.6531,valtteri-bottas,cadillac

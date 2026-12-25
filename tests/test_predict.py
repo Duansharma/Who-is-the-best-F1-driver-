@@ -42,3 +42,16 @@ def test_score_counts_hits():
                        "champion_model_rank": [1, 3], "field_size": [20, 20]})
     s = P.score(bt)
     assert s["favourite_won"] == 1 and s["champion_in_top3"] == 2 and s["bits_better_than_guessing"] > 0
+
+
+def test_points_already_scored_are_kept():
+    f, mu = field([10, 10, 10, 10])
+    res = P.simulate(f, mu, 1.0, 1.0, races=0, dnf=0.1, sims=500, seed=3,
+                     start_points=np.array([0, 0, 120, 0]))
+    assert res.driverId.iloc[0] == "d2" and res.title_chance.iloc[0] == 1.0
+
+
+def test_in_season_dominance_needs_a_clear_gap():
+    import pandas as pd
+    assert P.in_season_dominant(pd.Series({"a": 18.0, "b": 10.0}))[0] == "a"
+    assert P.in_season_dominant(pd.Series({"a": 11.0, "b": 10.0}))[0] is None

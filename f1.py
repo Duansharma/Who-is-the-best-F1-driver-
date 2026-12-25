@@ -9,6 +9,7 @@ Examples:
     python3 f1.py team ferrari
     python3 f1.py graph Alonso
     python3 f1.py predict                (2027 title odds)
+    python3 f1.py predict 2026 --after-race 6   (odds after 6 rounds of a season)
     python3 f1.py --baseline top 10      (original four step method)
 """
 import argparse
@@ -158,15 +159,22 @@ def cmd_graph(a, s):
 
 
 def cmd_predict(a, s):
-    f = RES / "prediction" / f"{a.year}_title_odds.csv"
+    suffix = f"_after_race_{a.after_race}" if a.after_race else ""
+    f = RES / "prediction" / f"{a.year}_title_odds{suffix}.csv"
     if not f.exists():
-        sys.exit(f"No prediction for {a.year} yet. Run: python3 scripts/predict_champion.py --year {a.year}")
+        cmd = [sys.executable, str(ROOT / "scripts" / "predict_champion.py"), "--year", str(a.year), "--no-backtest"]
+        if a.after_race:
+            cmd += ["--after-race", str(a.after_race)]
+        print("Running the prediction (about 30 seconds)...")
+        subprocess.run(cmd, check=True, stdout=subprocess.DEVNULL)
     p = pd.read_csv(f, index_col="rank")
-    out = p[["name", "team", "title_chance", "top3_chance", "expected_points"]].head(a.n).copy()
+    keep = ["name", "team", "title_chance", "top3_chance"] + (["points_so_far"] if "points_so_far" in p else []) + ["expected_points"]
+    out = p[keep].head(a.n).copy()
     for c in ("title_chance", "top3_chance"):
         out[c] = (out[c] * 100).round(1).astype(str) + "%"
     out["expected_points"] = out.expected_points.round(0).astype(int)
-    print(f"{a.year} drivers' title odds from 20,000 simulated seasons\n")
+    when = f"after race {a.after_race}" if a.after_race else "before the season"
+    print(f"{a.year} drivers' title odds {when}, from 20,000 simulated seasons\n")
     print(out.to_string())
 
 
@@ -207,6 +215,7 @@ def main() -> None:
     pr = sub.add_parser("predict", help="next season's title odds")
     pr.add_argument("year", type=int, nargs="?", default=2027)
     pr.add_argument("n", type=int, nargs="?", default=10)
+    pr.add_argument("--after-race", type=int, default=0, help="odds after this many rounds of the season")
     pr.set_defaults(fn=cmd_predict)
 
     a = p.parse_args()

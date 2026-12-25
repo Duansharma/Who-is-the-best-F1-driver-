@@ -30,6 +30,9 @@ BASE_FEATURES = ["car_full", "car_late", "skill", "car_full_x_skill", "car_late_
 DOMINANCE_FEATURES = ["was_best", "best_lead", "best_dominant"]
 FEATURES = BASE_FEATURES + DOMINANCE_FEATURES
 MIN_STARTS = 5
+_RACES = None           # per race results, cached by season_tables() for the in-season mode
+IN_SEASON_PRIOR = 10    # preseason estimate counts as this many races of evidence (best of 3, 6, 10 after race 6)
+DOMINANT_TEAM_PRIOR = 5 # drivers of a car clearly ahead this season lean harder on their own results (best of 3, 5, 10)
 
 
 # Data -------------------------------------------------------------------------
@@ -38,6 +41,8 @@ def season_tables(seasons: pd.DataFrame | None = None):
     """Per race results, team strength by season, driver ratings and next team."""
     r = improved.race_results()
     r = r[~r.sharedCar]
+    global _RACES
+    _RACES = r
     last = r.groupby("year")["round"].transform("max")
     r["late"] = r["round"] > last * 2 / 3
 
@@ -161,11 +166,12 @@ def pace_map(mu: np.ndarray, races: int, dnf: float, rng, iters: int = 40, sims:
 
 
 def simulate(field: pd.DataFrame, mu: np.ndarray, tau: float, nu: float, races: int, dnf: float,
-             sims: int = 5000, seed: int = 0, sprints: int = 0, scale: float | None = None) -> pd.DataFrame:
+             sims: int = 5000, seed: int = 0, sprints: int = 0, scale: float | None = None,
+             start_points: np.ndarray | None = None, surprise_mult: float = 1.0) -> pd.DataFrame:
     rng = np.random.default_rng(seed)
-    mu_s, z_s = pace_map(mu, races, dnf, rng)
+    mu_s, z_s = pace_map(mu, max(races, 1), dnf, rng)
     teams = field.constructorId.astype("category").cat.codes.to_numpy()
-    k = SURPRISE_SCALE if scale is None else scale
+    k = (SURPRISE_SCALE if scale is None else scale) * surprise_mult
     u = rng.normal(0, k * tau, (sims, teams.max() + 1))[:, teams]
     v = rng.normal(0, k * nu, (sims, len(mu)))
     mu_draw = np.clip(mu[None, :] + u + v, 0, 25)
@@ -175,7 +181,9 @@ def simulate(field: pd.DataFrame, mu: np.ndarray, tau: float, nu: float, races: 
     z = np.where(mu_draw < mu_s[0], z_s[0] + (mu_draw - mu_s[0]) * slope_lo, z)
     z = np.where(mu_draw > mu_s[-1], z_s[-1] + (mu_draw - mu_s[-1]) * slope_hi, z)
 
-    pts = _season_points(z, races, dnf, rng)
+    pts = _season_points(z, races, dnf, rng) if races > 0 else np.zeros_like(z)
+    if start_points is not None:
+        pts += np.asarray(start_points, dtype=float)[None, :]
     if sprints:
         pts += _season_points(z, sprints, dnf / 2, rng, SPRINT_POINTS)
     pts += rng.random(pts.shape) * 1e-3                         # random tie break
@@ -234,3 +242,84 @@ def score(bt: pd.DataFrame) -> dict:
             "avg_chance_given_to_champion": float(bt.champion_chance.mean()),
             "avg_chance_by_blind_guess": float((1 / bt.field_size).mean()),
             "bits_better_than_guessing": float(gain.mean())}
+
+
+# In-season updating -----------------------------------------------------------------
+
+def season_so_far(year: int, after: int) -> pd.DataFrame:
+    """Each driver's starts, points (25-18-15 system) and points per start in rounds 1 to `after`."""
+    r = _RACES if _RACES is not None else improved.race_results().query("~sharedCar")
+    s = r[(r.year == year) & (r["round"] <= after)]
+    g = s.groupby("driverId").agg(starts=("uni_pts", "size"), points=("uni_pts", "sum"))
+    g["pps"] = g.points / g.starts
+    team = s.groupby("constructorId").uni_pts.agg(["sum", "size"])
+    return g, (team["sum"] / team["size"]).sort_values(ascending=False)
+
+
+def in_season_dominant(team_pps: pd.Series) -> tuple[str | None, float]:
+    """The team clearly ahead so far (15%+ more points per car than the next), and its margin."""
+    if len(team_pps) < 2 or team_pps.iloc[0] <= 0:
+        return None, 1.0
+    margin = float(team_pps.iloc[0] / max(team_pps.iloc[1], 1e-6))
+    return (team_pps.index[0] if margin >= 1.15 else None), margin
+
+
+def predict_in_season(year: int, field: pd.DataFrame, races: int, after: int, tables=None,
+                      sims: int = 20000, sprints: int = 0, sprints_done: int = 0, feats=None,
+                      prior: float | None = None, dominant_prior: float | None = None):
+    """Title odds after `after` rounds: blend the preseason estimate with this season's form.
+
+    Each driver's expected points per race is a weighted average of the preseason
+    prediction (worth IN_SEASON_PRIOR races) and their points per start so far.
+    Drivers of a car that is clearly ahead this season lean harder on their own
+    results (DOMINANT_TEAM_PRIOR), because in those seasons the title is a fight
+    between teammates. Points already scored are kept, only the remaining races
+    are simulated, and surprises shrink as the season goes on.
+    """
+    if after <= 0:
+        return predict(year, field, races, tables, sims=sims, sprints=sprints, feats=feats)
+    tables = tables or season_tables()
+    cars, drv, rating, race_counts, dnf = tables
+    k = IN_SEASON_PRIOR if prior is None else prior
+    kd = DOMINANT_TEAM_PRIOR if dominant_prior is None else dominant_prior
+
+    pre, model, tau, nu = predict(year, field, races, tables, sims=200, feats=feats)
+    mu0 = field.merge(pre[["driverId", "predicted_pts_per_race"]], on="driverId").predicted_pts_per_race.to_numpy()
+    so_far, team_pps = season_so_far(year, after)
+    dom_team, margin = in_season_dominant(team_pps)
+
+    n = field.driverId.map(so_far.starts).fillna(0).to_numpy()
+    cur = field.driverId.map(so_far.pps).fillna(0).to_numpy()
+    prior_w = np.where(field.constructorId.to_numpy() == dom_team, kd, k)
+    mu = (prior_w * mu0 + n * cur) / (prior_w + n)
+    start = field.driverId.map(so_far.points).fillna(0).to_numpy()
+
+    left = max(races - after, 0)
+    mult = float(np.sqrt(k / (k + after)))
+    res = simulate(field, mu, tau, nu, left, float(dnf.loc[year - 1]), sims=sims,
+                   sprints=max(sprints - sprints_done, 0), start_points=start, surprise_mult=mult)
+    res["points_so_far"] = res.driverId.map(so_far.points).fillna(0)
+    res.attrs.update({"after": after, "dominant_team": dom_team, "dominant_margin": margin})
+    return res, model, tau, nu
+
+
+def backtest_in_season(after: int, first: int = 2000, last: int = 2026, tables=None, sims: int = 4000,
+                       prior: float | None = None, dominant_prior: float | None = None) -> pd.DataFrame:
+    """Like backtest(), but each season is predicted after `after` of its rounds."""
+    tables = tables or season_tables()
+    cars, drv, rating, race_counts, dnf = tables
+    standings = pd.read_csv(improved.RAW / "f1db-seasons-driver-standings.csv")
+    champs = standings[standings.positionNumber == 1].set_index("year").driverId
+    rows = []
+    for y in range(first, last + 1):
+        field = drv[(drv.year == y) & (drv.starts >= MIN_STARTS)][["driverId", "constructorId"]].reset_index(drop=True)
+        res, *_ = predict_in_season(y, field, int(race_counts.loc[y]), after, tables, sims=sims,
+                                    prior=prior, dominant_prior=dominant_prior)
+        champ = champs.get(y)
+        hit = res[res.driverId == champ]
+        rows.append({"year": y, "after": after, "champion": champ,
+                     "favourite": res.driverId.iloc[0], "favourite_chance": res.title_chance.iloc[0],
+                     "champion_chance": float(hit.title_chance.iloc[0]) if len(hit) else 0.0,
+                     "champion_model_rank": int(hit.index[0]) + 1 if len(hit) else None,
+                     "field_size": len(res), "dominant_team": res.attrs.get("dominant_team")})
+    return pd.DataFrame(rows)

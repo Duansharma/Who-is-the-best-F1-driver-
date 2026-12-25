@@ -1,0 +1,34 @@
+{
+ "0": {
+  "seasons": 27,
+  "favourite_won": 17,
+  "champion_in_top3": 23,
+  "avg_chance_given_to_champion": 0.395,
+  "avg_chance_by_blind_guess": 0.046,
+  "bits_better_than_guessing": 2.341
+ },
+ "3": {
+  "seasons": 27,
+  "favourite_won": 21,
+  "champion_in_top3": 27,
+  "avg_chance_given_to_champion": 0.613,
+  "avg_chance_by_blind_guess": 0.046,
+  "bits_better_than_guessing": 3.526
+ },
+ "6": {
+  "seasons": 27,
+  "favourite_won": 22,
+  "champion_in_top3": 26,
+  "avg_chance_given_to_champion": 0.725,
+  "avg_chance_by_blind_guess": 0.046,
+  "bits_better_than_guessing": 3.845
+ },
+ "10": {
+  "seasons": 27,
+  "favourite_won": 19,
+  "champion_in_top3": 26,
+  "avg_chance_given_to_champion": 0.706,
+  "avg_chance_by_blind_guess": 0.046,
+  "bits_better_than_guessing": 3.708
+ }
+}

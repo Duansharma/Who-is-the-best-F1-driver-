@@ -56,6 +56,29 @@ Most misses are close calls, with the champion as the model's second or third pi
 
 **Dominant cars.** Since 2000, the car with a clear or dominant edge (15% or more points per car than the next team) won the drivers' title 16 times out of 16, and in dominant seasons the title was a fight between its two drivers: the teammate finished second in 7 of 9. But dominance often does not carry over: a dominant car was still the best car the next year only 5 times out of 9, and the model used to overrate last year's dominant team by about 1.7 points per race. So the model now knows whether a team had last year's best car and by how much. It learned that a narrow leader tends to stay ahead while a huge lead tends to shrink. This raised the backtest log score from 2.16 to 2.34 bits better than guessing, mostly by giving more chance to the champions who ended dynasties (Alonso 2005, Hamilton 2014, Verstappen 2021). For 2027 it trims Mercedes slightly after its clear 2026 lead, which is why Verstappen and Antonelli are level.
 
+During a season, the model also watches for a car that is clearly ahead so far (15% or more points per car than the next team). Its two drivers then lean harder on their own results, because in those seasons the title is a fight between teammates. In the backtest after race 6 this nudged the average chance given to the champion from 71.1% to 72.6%: a small gain, kept because it never hurt.
+
+**During the season.** The model updates after every race: each driver's expected pace becomes a blend of the preseason estimate (worth 10 races of evidence) and their points per start so far, points already scored are kept, only the remaining races are simulated, and surprises shrink as the season goes on. Backtest, 2000 to 2026:
+
+| Predicted | Favourite won | Champion in top 3 | Average chance given to the champion |
+|---|---:|---:|---:|
+| Before race 1 | 17 of 27 | 23 of 27 | 40% |
+| After race 3 | 21 of 27 | 27 of 27 | 61% |
+| After race 6 | 22 of 27 | 26 of 27 | 72% |
+| After race 10 | 19 of 27 | 26 of 27 | 71% |
+
+The recent misses fix themselves quickly. Chance given to the real champion at each point:
+
+| Season | Champion | Before | After 3 | After 6 | After 10 |
+|---|---|---:|---:|---:|---:|
+| 2022 | Max Verstappen | 32% | 13% | 77% | 92% |
+| 2023 | Max Verstappen | 74% | 94% | 99% | 100% |
+| 2024 | Max Verstappen | 93% | 93% | 98% | 100% |
+| 2025 | Lando Norris | 21% | 50% | 37% | 29% |
+| 2026 | Kimi Antonelli | 0% | 34% | 99% | 92% |
+
+2025 stays hard because it was a teammate fight: Piastri led for much of the season. Odds after race 10 are a bit overconfident in the middle (favourites given 50 to 80% won 3 of 9), which the next calibration step targets. Try it: `python3 f1.py predict 2026 --after-race 6`.
+
 **What it cannot know:** winter development, so a team that finds a big step over the off season will beat these odds; 2027 testing; mid season driver swaps. Rerun it after preseason testing for a sharper view.
 
 ## Results
@@ -115,7 +138,7 @@ The original method sets the bar too high for top cars and too low for midfield 
 
 - `results/improved/` and `results/baseline/`: `season_ratings.csv` (every driver season with every intermediate value), `career_ratings.csv`, `career_ratings_since_1996.csv`
 - `results/calibration.csv`: the table above
-- `results/prediction/`: 2027 title odds, the season by season backtest (2000 to 2026) and its score
+- `results/prediction/`: 2027 title odds, the season by season backtest (2000 to 2026) and its score, and the in-season backtest after races 0, 3, 6 and 10
 
 ### 3D graphs
 
@@ -226,6 +249,7 @@ python3 f1.py compare Hamilton Verstappen   # careers side by side
 python3 f1.py team ferrari                  # best driver seasons in a Ferrari
 python3 f1.py graph Alonso Hamilton         # 3D career graph, opens in your browser
 python3 f1.py predict                       # 2027 title odds
+python3 f1.py predict 2026 --after-race 6   # odds after 6 rounds of a season
 python3 f1.py --baseline top 10             # same questions, original method
 python3 f1.py --help                        # all options
 ```
