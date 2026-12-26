@@ -1,0 +1,57 @@
+{
+  "preseason_2000_2026": {
+    "current_model": {
+      "favourite_won": 17,
+      "champion_in_top3": 23,
+      "avg_chance_given_to_champion": 0.395,
+      "bits_better_than_guessing": 2.341
+    },
+    "with_qualifying_gaps": {
+      "favourite_won": 17,
+      "champion_in_top3": 23,
+      "avg_chance_given_to_champion": 0.398,
+      "bits_better_than_guessing": 2.355
+    },
+    "with_qualifying_gaps_and_pace_dominance": {
+      "favourite_won": 16,
+      "champion_in_top3": 24,
+      "avg_chance_given_to_champion": 0.401,
+      "bits_better_than_guessing": 2.399
+    }
+  },
+  "after_race_3": {
+    "current_model": {
+      "favourite_won": 21,
+      "avg_chance_given_to_champion": 0.616,
+      "bits_better_than_guessing": 3.536
+    },
+    "with_this_seasons_qualifying": {
+      "favourite_won": 21,
+      "avg_chance_given_to_champion": 0.621,
+      "bits_better_than_guessing": 3.549
+    },
+    "qualifying_smoothing_0.3": {
+      "favourite_won": 21,
+      "avg_chance_given_to_champion": 0.607,
+      "bits_better_than_guessing": 3.529
+    }
+  },
+  "after_race_6": {
+    "current_model": {
+      "favourite_won": 22,
+      "avg_chance_given_to_champion": 0.727,
+      "bits_better_than_guessing": 3.857
+    },
+    "with_this_seasons_qualifying": {
+      "favourite_won": 21,
+      "avg_chance_given_to_champion": 0.728,
+      "bits_better_than_guessing": 3.851
+    },
+    "qualifying_smoothing_0.3": {
+      "favourite_won": 22,
+      "avg_chance_given_to_champion": 0.72,
+      "bits_better_than_guessing": 3.846
+    }
+  },
+  "decision": "not used: every change is within about 0.01 of the current model, inside simulation noise"
+}

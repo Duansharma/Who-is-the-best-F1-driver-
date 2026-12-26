@@ -28,14 +28,42 @@ BASE_FEATURES = ["car_full", "car_late", "skill", "car_full_x_skill", "car_late_
                  "reset_x_car_full", "reset_x_car_late", "rookie", "new_team"]
 # Last year's best car, and how far ahead it was: huge leads tend to shrink, narrow ones to grow.
 DOMINANCE_FEATURES = ["was_best", "best_lead", "best_dominant"]
+# Qualifying pace: a team's best lap as a % gap to pole, averaged over the season and its last third,
+# and q_lead, a pace based dominance gap. Tested in December 2026 (README, "Qualifying pace") and left
+# out of FEATURES: it moved the 2000 to 2026 backtest by less than simulation noise, before or during
+# the season. Pass feats=FEATURES + QUAL_FEATURES to use it.
+QUAL_FEATURES = ["q_gap_full", "q_gap_late", "q_lead"]
 FEATURES = BASE_FEATURES + DOMINANCE_FEATURES
 MIN_STARTS = 5
 _RACES = None           # per race results, cached by season_tables() for the in-season mode
+_QGAPS = None           # per race qualifying gaps, cached by season_tables()
 IN_SEASON_PRIOR = 10    # preseason estimate counts as this many races of evidence (best of 3, 6, 10 after race 6)
 DOMINANT_TEAM_PRIOR = 5 # drivers of a car clearly ahead this season lean harder on their own results (best of 3, 5, 10)
 
 
 # Data -------------------------------------------------------------------------
+
+def qualifying_gaps(max_gap: float = 7.0) -> pd.DataFrame:
+    """Each team's best qualifying lap per race as a % gap to pole (capped to limit wet or broken sessions)."""
+    q = pd.read_csv(improved.RAW / "f1db-races-qualifying-results.csv", low_memory=False)
+    q["best"] = q[["timeMillis", "q1Millis", "q2Millis", "q3Millis"]].min(axis=1)
+    q = q.dropna(subset=["best"])
+    team = q.groupby(["raceId", "year", "round", "constructorId"]).best.min().reset_index()
+    team["pole"] = team.groupby("raceId").best.transform("min")
+    team["gap"] = ((team.best / team.pole - 1) * 100).clip(upper=max_gap)
+    return team
+
+
+def team_qualifying(gaps: pd.DataFrame, upto_round: int | None = None) -> pd.DataFrame:
+    """Season average gap to pole per team (and over the last third of the rounds used)."""
+    g = gaps if upto_round is None else gaps[gaps["round"] <= upto_round]
+    last = g.groupby("year")["round"].transform("max")
+    full = g.groupby(["year", "constructorId"]).gap.mean().rename("q_full")
+    late = g[g["round"] > last * 2 / 3].groupby(["year", "constructorId"]).gap.mean().rename("q_late")
+    out = pd.concat([full, late], axis=1).reset_index()
+    out["q_late"] = out.q_late.fillna(out.q_full)
+    return out
+
 
 def season_tables(seasons: pd.DataFrame | None = None):
     """Per race results, team strength by season, driver ratings and next team."""
@@ -50,6 +78,9 @@ def season_tables(seasons: pd.DataFrame | None = None):
     late = r[r.late].groupby(["year", "constructorId"]).agg(pts=("uni_pts", "sum"), n=("uni_pts", "size"))
     cars = pd.DataFrame({"car_full": team.pts / team.n, "car_late": late.pts / late.n}).reset_index()
     cars["car_late"] = cars.car_late.fillna(cars.car_full)
+    global _QGAPS
+    _QGAPS = qualifying_gaps()
+    cars = cars.merge(team_qualifying(_QGAPS), on=["year", "constructorId"], how="left")
 
     drv = r.groupby(["year", "driverId"]).agg(pps=("uni_pts", "mean"), starts=("uni_pts", "size")).reset_index()
     main = (r.groupby(["year", "driverId", "constructorId"]).size().rename("n").reset_index()
@@ -80,9 +111,18 @@ def skill_at(rating: pd.DataFrame, driver: str, year: int, prior: float) -> tupl
 
 
 def features(field: pd.DataFrame, year: int, cars: pd.DataFrame, rating: pd.DataFrame,
-             prior: float) -> pd.DataFrame:
-    """Feature rows for drivers racing in `year + 1` for the teams in `field`."""
+             prior: float, qual: pd.DataFrame | None = None) -> pd.DataFrame:
+    """Feature rows for drivers racing in `year + 1` for the teams in `field`.
+
+    `qual` replaces last season's qualifying gaps (columns constructorId, q_full, q_late),
+    for example with this season's qualifying so far in the in-season mode.
+    """
     c = cars[cars.year == year].set_index("constructorId")
+    qc = qual.set_index("constructorId") if qual is not None else c[["q_full", "q_late"]].dropna()
+    q_slow = qc[["q_full", "q_late"]].quantile(0.9) if len(qc) else pd.Series({"q_full": 3.0, "q_late": 3.0})
+    q_rank = qc.q_full.sort_values() if len(qc) else pd.Series(dtype=float)
+    q_best = q_rank.index[0] if len(q_rank) > 1 else None
+    q_lead_gap = float(q_rank.iloc[1] - q_rank.iloc[0]) if len(q_rank) > 1 else 0.0
     weak = cars[cars.year == year][["car_full", "car_late"]].quantile(0.1)
     reset = float(year + 1 in REG_RESETS)
     ranked = c.car_full.sort_values(ascending=False)
@@ -99,7 +139,10 @@ def features(field: pd.DataFrame, year: int, cars: pd.DataFrame, rating: pd.Data
                      "reset_x_car_full": reset * full, "reset_x_car_late": reset * late_,
                      "rookie": float(rookie), "new_team": float(not known),
                      "was_best": float(tm == best), "best_lead": float(tm == best) * lead,
-                     "best_dominant": float(tm == best and margin >= 1.5)})
+                     "best_dominant": float(tm == best and margin >= 1.5),
+                     "q_gap_full": float(qc.loc[tm, "q_full"]) if tm in qc.index else float(q_slow.q_full),
+                     "q_gap_late": float(qc.loc[tm, "q_late"]) if tm in qc.index else float(q_slow.q_late),
+                     "q_lead": float(tm == q_best) * q_lead_gap})
     return pd.concat([field.reset_index(drop=True), pd.DataFrame(rows)], axis=1)
 
 
@@ -200,12 +243,12 @@ def simulate(field: pd.DataFrame, mu: np.ndarray, tau: float, nu: float, races: 
 # Public entry points ----------------------------------------------------------------
 
 def predict(year: int, field: pd.DataFrame, races: int, tables=None, sims: int = 20000,
-            sprints: int = 0, scale: float | None = None, feats=None):
+            sprints: int = 0, scale: float | None = None, feats=None, qual: pd.DataFrame | None = None):
     """Title odds for `year` given its line up (driverId, constructorId)."""
     cars, drv, rating, race_counts, dnf = tables or season_tables()
     prior = rookie_prior(rating[rating.year < year])
     model, tau, nu = fit(training_rows(cars, drv, rating, prior, upto=year), feats)
-    f = features(field, year - 1, cars, rating, prior)
+    f = features(field, year - 1, cars, rating, prior, qual=qual)
     mu = model.predict(f[model.feats]).clip(min=0)
     res = simulate(field, mu, tau, nu, races, float(dnf.loc[year - 1]), sims=sims, sprints=sprints, scale=scale)
     return res, model, tau, nu
@@ -266,7 +309,8 @@ def in_season_dominant(team_pps: pd.Series) -> tuple[str | None, float]:
 
 def predict_in_season(year: int, field: pd.DataFrame, races: int, after: int, tables=None,
                       sims: int = 20000, sprints: int = 0, sprints_done: int = 0, feats=None,
-                      prior: float | None = None, dominant_prior: float | None = None):
+                      prior: float | None = None, dominant_prior: float | None = None,
+                      current_qual: bool = False, qual_smooth: float = 0.0):
     """Title odds after `after` rounds: blend the preseason estimate with this season's form.
 
     Each driver's expected points per race is a weighted average of the preseason
@@ -283,13 +327,27 @@ def predict_in_season(year: int, field: pd.DataFrame, races: int, after: int, ta
     k = IN_SEASON_PRIOR if prior is None else prior
     kd = DOMINANT_TEAM_PRIOR if dominant_prior is None else dominant_prior
 
-    pre, model, tau, nu = predict(year, field, races, tables, sims=200, feats=feats)
+    qual = None
+    if current_qual and _QGAPS is not None:
+        q = team_qualifying(_QGAPS[_QGAPS.year == year], upto_round=after)
+        qual = q[["constructorId", "q_full", "q_late"]] if len(q) else None
+    pre, model, tau, nu = predict(year, field, races, tables, sims=200, feats=feats, qual=qual)
     mu0 = field.merge(pre[["driverId", "predicted_pts_per_race"]], on="driverId").predicted_pts_per_race.to_numpy()
     so_far, team_pps = season_so_far(year, after)
     dom_team, margin = in_season_dominant(team_pps)
 
     n = field.driverId.map(so_far.starts).fillna(0).to_numpy()
     cur = field.driverId.map(so_far.pps).fillna(0).to_numpy()
+    if qual_smooth and qual is not None and len(qual) > 3:
+        # Team pace from this season's qualifying: fit team points per car on qualifying gap so far,
+        # then pull each team's points toward what its qualifying pace says (qualifying is steadier).
+        tq = qual.set_index("constructorId").q_full.reindex(team_pps.index).dropna()
+        tp = team_pps.reindex(tq.index)
+        if len(tq) > 3 and tq.std() > 0:
+            b, a = np.polyfit(tq.to_numpy(), tp.to_numpy(), 1)
+            fitted = (a + b * tq).clip(lower=0)
+            shift = (qual_smooth * (fitted - tp)).reindex(field.constructorId).fillna(0).to_numpy()
+            cur = np.clip(cur + shift, 0, 25)
     prior_w = np.where(field.constructorId.to_numpy() == dom_team, kd, k)
     mu = (prior_w * mu0 + n * cur) / (prior_w + n)
     start = field.driverId.map(so_far.points).fillna(0).to_numpy()
@@ -304,7 +362,8 @@ def predict_in_season(year: int, field: pd.DataFrame, races: int, after: int, ta
 
 
 def backtest_in_season(after: int, first: int = 2000, last: int = 2026, tables=None, sims: int = 4000,
-                       prior: float | None = None, dominant_prior: float | None = None) -> pd.DataFrame:
+                       prior: float | None = None, dominant_prior: float | None = None,
+                       feats=None, current_qual: bool = False, qual_smooth: float = 0.0) -> pd.DataFrame:
     """Like backtest(), but each season is predicted after `after` of its rounds."""
     tables = tables or season_tables()
     cars, drv, rating, race_counts, dnf = tables
@@ -314,7 +373,8 @@ def backtest_in_season(after: int, first: int = 2000, last: int = 2026, tables=N
     for y in range(first, last + 1):
         field = drv[(drv.year == y) & (drv.starts >= MIN_STARTS)][["driverId", "constructorId"]].reset_index(drop=True)
         res, *_ = predict_in_season(y, field, int(race_counts.loc[y]), after, tables, sims=sims,
-                                    prior=prior, dominant_prior=dominant_prior)
+                                    prior=prior, dominant_prior=dominant_prior, feats=feats,
+                                    current_qual=current_qual, qual_smooth=qual_smooth)
         champ = champs.get(y)
         hit = res[res.driverId == champ]
         rows.append({"year": y, "after": after, "champion": champ,

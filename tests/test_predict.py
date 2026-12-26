@@ -55,3 +55,9 @@ def test_in_season_dominance_needs_a_clear_gap():
     import pandas as pd
     assert P.in_season_dominant(pd.Series({"a": 18.0, "b": 10.0}))[0] == "a"
     assert P.in_season_dominant(pd.Series({"a": 11.0, "b": 10.0}))[0] is None
+
+
+def test_qualifying_gaps_put_pole_at_zero():
+    g = P.qualifying_gaps()
+    last = g[g.raceId == g.raceId.max()]
+    assert last.gap.min() == 0 and (last.gap >= 0).all() and last.gap.max() <= 7.0

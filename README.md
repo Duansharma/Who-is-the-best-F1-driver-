@@ -79,6 +79,17 @@ The recent misses fix themselves quickly. Chance given to the real champion at e
 
 2025 stays hard because it was a teammate fight: Piastri led for much of the season. Odds after race 10 are a bit overconfident in the middle (favourites given 50 to 80% won 3 of 9), which the next calibration step targets. Try it: `python3 f1.py predict 2026 --after-race 6`.
 
+**Qualifying pace (tested, not used).** Qualifying should measure a car more cleanly than points, since crashes, strategy and safety cars don't distort it. So each team's best lap as a percentage gap to pole was averaged per season, along with a pace based dominance gap, and tested three ways on 2000 to 2026: as a preseason input, as this season's qualifying during the season, and as a way to smooth each team's points so far. None helped:
+
+| Test | Current model | With qualifying |
+|---|---:|---:|
+| Before the season, chance given to champion | 39.5% | 40.1% |
+| After race 3, chance given to champion | 61.6% | 62.1% |
+| After race 6, chance given to champion | 72.7% | 72.8% |
+| After race 6, smoothing points with qualifying | 72.7% | 72.0% |
+
+Every difference is within about one point, which is simulation noise, and the favourite hit rate went down as often as up. Points already contain what qualifying knows, and by race 3 the season's results say more than qualifying does. The code stays in `predict.py` for anyone who wants to try it (`feats=FEATURES + QUAL_FEATURES`); details in `results/prediction/qualifying_test.json`.
+
 **What it cannot know:** winter development, so a team that finds a big step over the off season will beat these odds; 2027 testing; mid season driver swaps. Rerun it after preseason testing for a sharper view.
 
 ## Results
