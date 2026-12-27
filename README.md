@@ -27,14 +27,14 @@ Drivers are rated on where they finished **relative to what their car should hav
 
 | Driver | Team | Title chance | Top 3 chance | Expected points |
 |:---|:---|---:|---:|---:|
-| Max Verstappen | Red Bull | 28.5% | 65.1% | 313 |
-| Kimi Antonelli | Mercedes | 27.0% | 67.1% | 317 |
-| George Russell | Mercedes | 18.3% | 56.7% | 299 |
-| Lando Norris | McLaren | 10.4% | 35.8% | 262 |
-| Charles Leclerc | Ferrari | 6.5% | 26.9% | 244 |
-| Lewis Hamilton | Ferrari | 5.1% | 22.2% | 233 |
-| Oscar Piastri | McLaren | 2.9% | 15.1% | 216 |
-| Isack Hadjar | Red Bull | 1.2% | 9.8% | 196 |
+| Max Verstappen | Red Bull | 35.2% | 71.1% | 329 |
+| Kimi Antonelli | Mercedes | 22.6% | 62.9% | 311 |
+| George Russell | Mercedes | 18.0% | 56.8% | 300 |
+| Lando Norris | McLaren | 10.3% | 36.8% | 265 |
+| Charles Leclerc | Ferrari | 6.1% | 26.3% | 245 |
+| Lewis Hamilton | Ferrari | 4.6% | 21.5% | 234 |
+| Oscar Piastri | McLaren | 2.3% | 13.6% | 213 |
+| Isack Hadjar | Red Bull | 0.9% | 9.9% | 198 |
 
 No driver outside the top four teams wins in more than 0.1% of simulations. Full table: `results/prediction/2027_title_odds.csv`.
 
@@ -42,19 +42,19 @@ No driver outside the top four teams wins in more than 0.1% of simulations. Full
 
 1. **Predict each driver's pace.** A regression trained on every season to season change since 1958 (about 1,600 driver seasons) predicts points per race next year from what is known now: the strength of the driver's 2027 team in 2026 (whole season and the last third, to catch late development such as Red Bull's), the driver's improved model rating, rookie status, whether the rules reset, and whether the team had last year's best car and by how much (see below). It explains about half the variation in next season results.
 2. **Simulate the season.** Each of 20,000 runs draws a surprise for every team (a car better or worse than expected) and every driver, then races all 24 Grands Prix and 10 Sprints with race to race noise and retirements, scored with the real points systems. A driver's title chance is the share of runs they win.
-3. **Size the surprises from history.** How wrong the regression was in past seasons sets how big the surprises are, scaled to the size that predicted past seasons best.
+3. **Size the surprises from history.** How wrong the regression was in past seasons sets how big the surprises are, scaled to the size that predicted past seasons best. Team surprises are bigger in rule reset years, driver surprises are bigger for drivers with few seasons, and a short career's rating is pulled toward the average (see "Honest uncertainty").
 
 **Does it work?** Each season from 2000 to 2026 was predicted using only data from before it:
 
 | Backtest, 27 seasons | Result |
 |---|---|
 | Model's favourite won the title | 17 times (63%) |
-| Champion was in the model's top 3 | 23 times (85%) |
-| Average title chance given to the real champion | 40%, against 5% by blind guessing |
+| Champion was in the model's top 3 | 24 times (89%) |
+| Average title chance given to the real champion | 41%, against 5% by blind guessing |
 
 Most misses are close calls, with the champion as the model's second or third pick. The bad misses come at rule resets (2009, 2014, 2026), when last year's car order says little; Jenson Button in 2009 was ranked 18th. 2027 keeps the 2026 rules, which suits the model. Full results: `results/prediction/backtest.csv`.
 
-**Dominant cars.** Since 2000, the car with a clear or dominant edge (15% or more points per car than the next team) won the drivers' title 16 times out of 16, and in dominant seasons the title was a fight between its two drivers: the teammate finished second in 7 of 9. But dominance often does not carry over: a dominant car was still the best car the next year only 5 times out of 9, and the model used to overrate last year's dominant team by about 1.7 points per race. So the model now knows whether a team had last year's best car and by how much. It learned that a narrow leader tends to stay ahead while a huge lead tends to shrink. This raised the backtest log score from 2.16 to 2.34 bits better than guessing, mostly by giving more chance to the champions who ended dynasties (Alonso 2005, Hamilton 2014, Verstappen 2021). For 2027 it trims Mercedes slightly after its clear 2026 lead, which is why Verstappen and Antonelli are level.
+**Dominant cars.** Since 2000, the car with a clear or dominant edge (15% or more points per car than the next team) won the drivers' title 16 times out of 16, and in dominant seasons the title was a fight between its two drivers: the teammate finished second in 7 of 9. But dominance often does not carry over: a dominant car was still the best car the next year only 5 times out of 9, and the model used to overrate last year's dominant team by about 1.7 points per race. So the model now knows whether a team had last year's best car and by how much. It learned that a narrow leader tends to stay ahead while a huge lead tends to shrink. This raised the backtest log score from 2.16 to 2.34 bits better than guessing, mostly by giving more chance to the champions who ended dynasties (Alonso 2005, Hamilton 2014, Verstappen 2021). For 2027 it trims Mercedes slightly after its clear 2026 lead.
 
 During a season, the model also watches for a car that is clearly ahead so far (15% or more points per car than the next team). Its two drivers then lean harder on their own results, because in those seasons the title is a fight between teammates. In the backtest after race 6 this nudged the average chance given to the champion from 71.1% to 72.6%: a small gain, kept because it never hurt.
 
@@ -62,22 +62,22 @@ During a season, the model also watches for a car that is clearly ahead so far (
 
 | Predicted | Favourite won | Champion in top 3 | Average chance given to the champion |
 |---|---:|---:|---:|
-| Before race 1 | 17 of 27 | 23 of 27 | 40% |
-| After race 3 | 21 of 27 | 27 of 27 | 61% |
+| Before race 1 | 17 of 27 | 24 of 27 | 41% |
+| After race 3 | 21 of 27 | 27 of 27 | 62% |
 | After race 6 | 22 of 27 | 26 of 27 | 72% |
-| After race 10 | 19 of 27 | 26 of 27 | 71% |
+| After race 10 | 19 of 27 | 26 of 27 | 70% |
 
 The recent misses fix themselves quickly. Chance given to the real champion at each point:
 
 | Season | Champion | Before | After 3 | After 6 | After 10 |
 |---|---|---:|---:|---:|---:|
-| 2022 | Max Verstappen | 32% | 13% | 77% | 92% |
-| 2023 | Max Verstappen | 74% | 94% | 99% | 100% |
-| 2024 | Max Verstappen | 93% | 93% | 98% | 100% |
-| 2025 | Lando Norris | 21% | 50% | 37% | 29% |
-| 2026 | Kimi Antonelli | 0% | 34% | 99% | 92% |
+| 2022 | Max Verstappen | 31% | 14% | 78% | 93% |
+| 2023 | Max Verstappen | 79% | 95% | 99% | 100% |
+| 2024 | Max Verstappen | 96% | 96% | 99% | 100% |
+| 2025 | Lando Norris | 18% | 44% | 35% | 28% |
+| 2026 | Kimi Antonelli | 1% | 40% | 99% | 93% |
 
-2025 stays hard because it was a teammate fight: Piastri led for much of the season. Odds after race 10 are a bit overconfident in the middle (favourites given 50 to 80% won 3 of 9), which the next calibration step targets. Try it: `python3 f1.py predict 2026 --after-race 6`.
+2025 stays hard because it was a teammate fight: Piastri led for much of the season. Odds after race 10 are still overconfident in the middle (favourites given 50 to 80% won 2 of 7). These are mostly close teammate fights; letting surprises shrink more slowly through the season did not change it. Try it: `python3 f1.py predict 2026 --after-race 6`.
 
 **Qualifying pace (tested, not used).** Qualifying should measure a car more cleanly than points, since crashes, strategy and safety cars don't distort it. So each team's best lap as a percentage gap to pole was averaged per season, along with a pace based dominance gap, and tested three ways on 2000 to 2026: as a preseason input, as this season's qualifying during the season, and as a way to smooth each team's points so far. None helped:
 
@@ -89,6 +89,27 @@ The recent misses fix themselves quickly. Chance given to the real champion at e
 | After race 6, smoothing points with qualifying | 72.7% | 72.0% |
 
 Every difference is within about one point, which is simulation noise, and the favourite hit rate went down as often as up. Points already contain what qualifying knows, and by race 3 the season's results say more than qualifying does. The code stays in `predict.py` for anyone who wants to try it (`feats=FEATURES + QUAL_FEATURES`); details in `results/prediction/qualifying_test.json`.
+
+**Honest uncertainty.** Three changes, each backtested on its own on 2000 to 2026:
+
+1. **Short careers are pulled toward the average.** A driver's rating is pulled toward the rookie average by 1 / (career seasons + 1), so one season counts half and a ten season career barely moves. Average chance given to the champion went from 39.5% to 41.0%.
+2. **Driver surprises depend on experience.** Second season drivers were the hardest to predict in history (2.05 points per race of surprise against about 1.6 for everyone else), so their surprises are sized that way. Small gain.
+3. **Bigger team surprises in rule reset years** (2.86 against 2.46 points per race, from past resets). Small gain.
+
+A fourth change, a bigger surprise for last year's best car, made the backtest slightly worse and is left out; the dominant car inputs already handle it. Together the three raised the log score from 2.34 to 2.38 bits better than guessing and put the champion in the top 3 one more time, with the same favourite hit rate. The Brier score, another accuracy measure, got slightly worse (0.595 to 0.608), so the overall gain is small.
+
+Calibration, every driver in every season from 2000 to 2026:
+
+| Model gave the driver | Drivers | Average chance | Actually won |
+|---|---:|---:|---:|
+| 0 to 2% | 460 | 0.2% | 0.4% |
+| 2 to 10% | 64 | 4.8% | 4.7% |
+| 10 to 25% | 37 | 16.0% | 8.1% |
+| 25 to 50% | 16 | 34.6% | 56.2% |
+| 50 to 75% | 11 | 60.7% | 45.5% |
+| 75 to 100% | 6 | 83.4% | 83.3% |
+
+Long shots and strong favourites are well calibrated. The middle is uneven, but those rows hold only 11 to 37 drivers. The 2026 Antonelli miss barely moves (0.4% to 1.3%): it came from Mercedes finding a huge step at the 2026 rule reset, which no preseason model built on 2025 results can see.
 
 **What it cannot know:** winter development, so a team that finds a big step over the off season will beat these odds; 2027 testing; mid season driver swaps. Rerun it after preseason testing for a sharper view.
 

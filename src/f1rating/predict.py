@@ -37,7 +37,16 @@ FEATURES = BASE_FEATURES + DOMINANCE_FEATURES
 MIN_STARTS = 5
 _RACES = None           # per race results, cached by season_tables() for the in-season mode
 _QGAPS = None           # per race qualifying gaps, cached by season_tables()
+
+# Honest uncertainty (step 3). Each switch is backtested on its own; see README.
+SKILL_PRIOR_SEASONS = 1.0   # pull toward the rookie average by m / (career seasons + m); best of 0, 1, 2
+UNCERTAINTY = {
+    "experience_nu": True,   # driver surprise sized by how many rated seasons the driver has (kept: small gain)
+    "reset_tau": True,       # bigger team surprise in rule reset years, sized from past resets (kept: small gain)
+    "best_tau": False,       # bigger team surprise for last year's best car (tested, made the backtest worse)
+}
 IN_SEASON_PRIOR = 10    # preseason estimate counts as this many races of evidence (best of 3, 6, 10 after race 6)
+IN_SEASON_SURPRISE_FLOOR = 0.0  # surprises never shrink below this share of their preseason size
 DOMINANT_TEAM_PRIOR = 5 # drivers of a car clearly ahead this season lean harder on their own results (best of 3, 5, 10)
 
 
@@ -100,14 +109,27 @@ def rookie_prior(rating: pd.DataFrame) -> float:
     return float(first.D.mean())
 
 
-def skill_at(rating: pd.DataFrame, driver: str, year: int, prior: float) -> tuple[float, bool]:
-    """Driver rating known at the end of `year`: that season, else a blend of the last two."""
+def skill_at(rating: pd.DataFrame, driver: str, year: int, prior: float,
+             shrink: float | None = None) -> tuple[float, bool]:
+    """Driver rating known at the end of `year`: that season, else a blend of the last two.
+
+    With `shrink` = m > 0 the rating is pulled toward the rookie average by m / (n + m),
+    where n is the driver's total rated seasons: one season is pulled hard, a long
+    career barely at all.
+    """
+    m = SKILL_PRIOR_SEASONS if shrink is None else shrink
     d = rating[(rating.driverId == driver) & (rating.year <= year) & (rating.year >= year - 2)]
     if d.empty:
         return prior, True
     d = d.sort_values("year", ascending=False)
     w = np.array([1.0, 0.5, 0.25][: len(d)])
-    return float((d.D.to_numpy() * w).sum() / w.sum()), False
+    recent = float((d.D.to_numpy() * w).sum() / w.sum())
+    n = rated_seasons(rating, driver, year)
+    return (n * recent + m * prior) / (n + m), False
+
+
+def rated_seasons(rating: pd.DataFrame, driver: str, year: int) -> int:
+    return int(((rating.driverId == driver) & (rating.year <= year)).sum())
 
 
 def features(field: pd.DataFrame, year: int, cars: pd.DataFrame, rating: pd.DataFrame,
@@ -134,7 +156,7 @@ def features(field: pd.DataFrame, year: int, cars: pd.DataFrame, rating: pd.Data
         known = tm in c.index
         full, late_ = (c.loc[tm, "car_full"], c.loc[tm, "car_late"]) if known else (weak.car_full, weak.car_late)
         skill, rookie = skill_at(rating, drv, year, prior)
-        rows.append({"car_full": full, "car_late": late_, "skill": skill,
+        rows.append({"n_rated": rated_seasons(rating, drv, year),"car_full": full, "car_late": late_, "skill": skill,
                      "car_full_x_skill": full * (skill - 0.5), "car_late_x_skill": late_ * (skill - 0.5),
                      "reset_x_car_full": reset * full, "reset_x_car_late": reset * late_,
                      "rookie": float(rookie), "new_team": float(not known),
@@ -167,10 +189,39 @@ def fit(train: pd.DataFrame, feats=None):
     model = Ridge(alpha=1.0).fit(train[feats], train.target)
     model.feats = feats
     resid = train.target - model.predict(train[feats]).clip(min=0)
-    team_mean = resid.groupby([train.year, train.constructorId]).transform("mean")
-    tau = float(resid.groupby([train.year, train.constructorId]).mean().std())
+    keys = [train.year, train.constructorId]
+    team_mean = resid.groupby(keys).transform("mean")
+    tau = float(resid.groupby(keys).mean().std())
     nu = float((resid - team_mean).std())
+    teams = pd.DataFrame({"resid": team_mean, "year": train.year, "best": train.was_best}).groupby(keys).first()
+    reset = teams.year.isin(REG_RESETS)
+    within = resid - team_mean
+    bucket = train.n_rated.clip(upper=3)
+    model.unc = {
+        "tau_normal": float(teams.resid[~reset].std()),
+        "tau_reset": float(teams.resid[reset].std()),
+        "tau_best": float(teams.resid[teams.best == 1].std()),
+        "nu_by_exp": {int(b): float(within[bucket == b].std()) for b in sorted(bucket.unique())},
+    }
     return model, tau, nu
+
+
+def surprise_sizes(model, f: pd.DataFrame, year: int, tau: float, nu: float, switches=None):
+    """Per team and per driver surprise sizes for the simulation, following UNCERTAINTY."""
+    s = {**UNCERTAINTY, **(switches or {})}
+    u = getattr(model, "unc", None)
+    if u is None or not any(s.values()):
+        return tau, nu
+    team_tau = {}
+    for tm, best in zip(f.constructorId, f.was_best):
+        x = u["tau_normal"] if s["reset_tau"] else tau
+        if s["reset_tau"] and year in REG_RESETS:
+            x = u["tau_reset"]
+        if s["best_tau"] and best == 1:
+            x = max(x, u["tau_best"])
+        team_tau[tm] = x
+    nus = f.n_rated.clip(upper=3).map(u["nu_by_exp"]).fillna(nu).to_numpy() if s["experience_nu"] else nu
+    return team_tau, nus
 
 
 # Simulation -------------------------------------------------------------------
@@ -215,8 +266,13 @@ def simulate(field: pd.DataFrame, mu: np.ndarray, tau: float, nu: float, races: 
     mu_s, z_s = pace_map(mu, max(races, 1), dnf, rng)
     teams = field.constructorId.astype("category").cat.codes.to_numpy()
     k = (SURPRISE_SCALE if scale is None else scale) * surprise_mult
-    u = rng.normal(0, k * tau, (sims, teams.max() + 1))[:, teams]
-    v = rng.normal(0, k * nu, (sims, len(mu)))
+    codes = field.constructorId.astype("category")
+    if isinstance(tau, dict):
+        tau_t = np.array([tau.get(c, np.mean(list(tau.values()))) for c in codes.cat.categories])
+    else:
+        tau_t = np.full(len(codes.cat.categories), float(tau))
+    u = (rng.standard_normal((sims, teams.max() + 1)) * k * tau_t[None, :])[:, teams]
+    v = rng.standard_normal((sims, len(mu))) * k * np.broadcast_to(np.asarray(nu, dtype=float), (len(mu),))[None, :]
     mu_draw = np.clip(mu[None, :] + u + v, 0, 25)
     slope_lo = (z_s[1] - z_s[0]) / max(mu_s[1] - mu_s[0], 1e-6)
     slope_hi = (z_s[-1] - z_s[-2]) / max(mu_s[-1] - mu_s[-2], 1e-6)
@@ -243,19 +299,21 @@ def simulate(field: pd.DataFrame, mu: np.ndarray, tau: float, nu: float, races: 
 # Public entry points ----------------------------------------------------------------
 
 def predict(year: int, field: pd.DataFrame, races: int, tables=None, sims: int = 20000,
-            sprints: int = 0, scale: float | None = None, feats=None, qual: pd.DataFrame | None = None):
+            sprints: int = 0, scale: float | None = None, feats=None, qual: pd.DataFrame | None = None,
+            switches=None):
     """Title odds for `year` given its line up (driverId, constructorId)."""
     cars, drv, rating, race_counts, dnf = tables or season_tables()
     prior = rookie_prior(rating[rating.year < year])
     model, tau, nu = fit(training_rows(cars, drv, rating, prior, upto=year), feats)
     f = features(field, year - 1, cars, rating, prior, qual=qual)
     mu = model.predict(f[model.feats]).clip(min=0)
-    res = simulate(field, mu, tau, nu, races, float(dnf.loc[year - 1]), sims=sims, sprints=sprints, scale=scale)
+    tau_s, nu_s = surprise_sizes(model, f, year, tau, nu, switches)
+    res = simulate(field, mu, tau_s, nu_s, races, float(dnf.loc[year - 1]), sims=sims, sprints=sprints, scale=scale)
     return res, model, tau, nu
 
 
 def backtest(first: int = 2000, last: int = 2026, tables=None, sims: int = 4000,
-             scale: float | None = None, feats=None) -> pd.DataFrame:
+             scale: float | None = None, feats=None, switches=None) -> pd.DataFrame:
     """Predict each season from the data before it, and score the predictions."""
     tables = tables or season_tables()
     cars, drv, rating, race_counts, dnf = tables
@@ -264,7 +322,8 @@ def backtest(first: int = 2000, last: int = 2026, tables=None, sims: int = 4000,
     rows = []
     for y in range(first, last + 1):
         field = drv[(drv.year == y) & (drv.starts >= MIN_STARTS)][["driverId", "constructorId"]]
-        res, *_ = predict(y, field, int(race_counts.loc[y]), tables, sims=sims, scale=scale, feats=feats)
+        res, *_ = predict(y, field, int(race_counts.loc[y]), tables, sims=sims, scale=scale, feats=feats,
+                          switches=switches)
         champ = champs.get(y)
         hit = res[res.driverId == champ]
         rows.append({
@@ -353,7 +412,7 @@ def predict_in_season(year: int, field: pd.DataFrame, races: int, after: int, ta
     start = field.driverId.map(so_far.points).fillna(0).to_numpy()
 
     left = max(races - after, 0)
-    mult = float(np.sqrt(k / (k + after)))
+    mult = max(float(np.sqrt(k / (k + after))), IN_SEASON_SURPRISE_FLOOR)
     res = simulate(field, mu, tau, nu, left, float(dnf.loc[year - 1]), sims=sims,
                    sprints=max(sprints - sprints_done, 0), start_points=start, surprise_mult=mult)
     res["points_so_far"] = res.driverId.map(so_far.points).fillna(0)

@@ -1,0 +1,45 @@
+{
+  "preseason_backtest_2000_2026": {
+    "before": {
+      "favourite_won": 17,
+      "champion_in_top3": 23,
+      "avg_chance_given_to_champion": 0.395,
+      "bits_better_than_guessing": 2.341,
+      "brier": 0.595
+    },
+    "after": {
+      "favourite_won": 17,
+      "champion_in_top3": 24,
+      "avg_chance_given_to_champion": 0.41,
+      "bits_better_than_guessing": 2.384,
+      "brier": 0.608
+    }
+  },
+  "single_changes_log_score": {
+    "current": 2.338,
+    "experience_driver_surprise": 2.348,
+    "reset_year_team_surprise": 2.35,
+    "best_car_team_surprise": 2.331,
+    "rating_pulled_to_average": 2.354
+  },
+  "kept": [
+    "career length rating pull (1 season)",
+    "experience driver surprise",
+    "reset year team surprise"
+  ],
+  "dropped": [
+    "bigger surprise for last year's best car",
+    "in-season surprise floor (no effect)"
+  ],
+  "surprise_sizes_points_per_race": {
+    "team_normal": 2.46,
+    "team_reset_year": 2.86,
+    "team_last_years_best_car": 3.29,
+    "driver_by_rated_seasons": {
+      "0": 1.61,
+      "1": 2.05,
+      "2": 1.68,
+      "3+": 1.63
+    }
+  }
+}

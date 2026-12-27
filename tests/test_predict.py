@@ -61,3 +61,17 @@ def test_qualifying_gaps_put_pole_at_zero():
     g = P.qualifying_gaps()
     last = g[g.raceId == g.raceId.max()]
     assert last.gap.min() == 0 and (last.gap >= 0).all() and last.gap.max() <= 7.0
+
+
+def test_short_careers_are_pulled_toward_average_more():
+    r = pd.DataFrame({"driverId": ["rook", "vet"] + ["vet"] * 9,
+                      "year": [2026, 2026] + list(range(2017, 2026)), "D": [0.9, 0.9] + [0.9] * 9})
+    rook, _ = P.skill_at(r, "rook", 2026, prior=0.4, shrink=1.0)
+    vet, _ = P.skill_at(r, "vet", 2026, prior=0.4, shrink=1.0)
+    assert abs(rook - 0.65) < 1e-9 and vet > 0.85
+
+
+def test_team_surprise_can_differ_by_team():
+    f, mu = field([10, 10, 10, 10])
+    res = P.simulate(f, mu, tau={"t0": 0.01, "t1": 8.0}, nu=0.01, races=20, dnf=0.0, sims=2000, seed=4)
+    assert res.title_chance.sum() > 0.999
